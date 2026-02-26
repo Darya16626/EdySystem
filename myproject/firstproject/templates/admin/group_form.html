@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 700px;">
+    <div class="glass-card" style="padding: 2.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>{{ title }}</h2>
+            <a href="{% url 'groups_list' %}" style="padding: 0.75rem 1.5rem; background: var(--bg-secondary); color: var(--text-primary); text-decoration: none; border-radius: var(--radius-md); border: 2px solid var(--border-color);">
+                <i class="fas fa-arrow-left" style="margin-right: 0.5rem;"></i>Назад
+            </a>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    {{ form.name.label_tag }}
+                    {{ form.name }}
+                </div>
+                <div>
+                    {{ form.course.label_tag }}
+                    {{ form.course }}
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    {{ form.semester.label_tag }}
+                    {{ form.semester }}
+                </div>
+                <div>
+                    {{ form.students_count.label_tag }}
+                    {{ form.students_count }}
+                </div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 0.75rem; padding: 1rem; background: rgba(255, 255, 255, 0.1); border-radius: var(--radius-md); border: 1px solid rgba(255, 255, 255, 0.2);">
+                {{ form.is_active }}
+                {{ form.is_active.label_tag }}
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <a href="{% url 'groups_list' %}" style="padding: 1rem 2rem; background: var(--bg-secondary); color: var(--text-primary); text-decoration: none; border-radius: var(--radius-md); border: 2px solid var(--border-color); flex: 1; text-align: center;">Отмена</a>
+                <button type="submit" style="padding: 1rem 2rem; background: linear-gradient(135deg, var(--primary-color), var(--primary-hover)); color: white; border: none; border-radius: var(--radius-md); font-weight: 600; flex: 1; text-align: center;">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

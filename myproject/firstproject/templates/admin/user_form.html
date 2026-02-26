@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">{{ title }}</h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" id="user-form">
+                        {% csrf_token %}
+                        
+                        {# Скрытое поле для идентификации редактирования #}
+                        {% if user_obj %}
+                            {{ form.instance.pk }}
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                                    {{ form.first_name.label }}
+                                </label>
+                                {{ form.first_name }}
+                                {% if form.first_name.errors %}
+                                    <div class="text-danger small">{{ form.first_name.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                                    {{ form.last_name.label }}
+                                </label>
+                                {{ form.last_name }}
+                                {% if form.last_name.errors %}
+                                    <div class="text-danger small">{{ form.last_name.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.patronymic.id_for_label }}" class="form-label">
+                                {{ form.patronymic.label }}
+                            </label>
+                            {{ form.patronymic }}
+                            {% if form.patronymic.errors %}
+                                <div class="text-danger small">{{ form.patronymic.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.email.id_for_label }}" class="form-label">
+                                {{ form.email.label }}
+                            </label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger small">{{ form.email.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.codeword.id_for_label }}" class="form-label">
+                                {{ form.codeword.label }}
+                            </label>
+                            {{ form.codeword }}
+                            {% if form.codeword.errors %}
+                                <div class="text-danger small">{{ form.codeword.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.role.id_for_label }}" class="form-label">
+                                    {{ form.role.label }}
+                                </label>
+                                {{ form.role }}
+                                {% if form.role.errors %}
+                                    <div class="text-danger small">{{ form.role.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.phone.id_for_label }}" class="form-label">
+                                    {{ form.phone.label }}
+                                </label>
+                                {{ form.phone }}
+                                {% if form.phone.errors %}
+                                    <div class="text-danger small">{{ form.phone.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.password.id_for_label }}" class="form-label">
+                                    {{ form.password.label }}
+                                </label>
+                                {{ form.password }}
+                                {% if form.password.errors %}
+                                    <div class="text-danger small">{{ form.password.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.password_confirm.id_for_label }}" class="form-label">
+                                    {{ form.password_confirm.label }}
+                                </label>
+                                {{ form.password_confirm }}
+                                {% if form.password_confirm.errors %}
+                                    <div class="text-danger small">{{ form.password_confirm.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                {% if user_obj %}Сохранить изменения{% else %}Создать пользователя{% endif %}
+                            </button>
+                            <a href="{% url 'users_list' %}" class="btn btn-outline-secondary">
+                                Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Маска телефона +7 (___) ___-__-__
+    function formatPhone(input) {
+        let value = input.value.replace(/\D/g, '').substring(0, 11);
+        let formatted = '';
+        if (value.length > 0) {
+            formatted = '+' + value;
+        }
+        if (value.length > 1) {
+            formatted = '+7 (' + value.substring(1, 4);
+        }
+        if (value.length >= 4) {
+            formatted += ') ' + value.substring(4, 7);
+        }
+        if (value.length >= 7) {
+            formatted += '-' + value.substring(7, 9);
+        }
+        if (value.length >= 9) {
+            formatted += '-' + value.substring(9);
+        }
+        input.value = formatted;
+    }
+
+    // Валидация ФИО (только буквы, пробелы, дефис)
+    function validateName(value) {
+        return /^[а-яА-ЯёЁa-zA-Z\s\-]+$/.test(value.trim());
+    }
+
+    // Валидация пароля (≥8 символов, минимум 1 цифра, 1 буква, 1 спецсимвол)
+    function validatePassword(value) {
+        if (value.length < 8) return false;
+        if (!/\d/.test(value)) return false;
+        if (!/[a-zA-Z]/.test(value)) return false;
+        if (!/[^a-zA-Z0-9\s]/.test(value)) return false;
+        return true;
+    }
+
+    // Валидация формы при отправке
+    document.getElementById('user-form').addEventListener('submit', function (e) {
+        const firstName = document.getElementById('{{ form.first_name.id_for_label }}').value;
+        const lastName = document.getElementById('{{ form.last_name.id_for_label }}').value;
+        const patronymic = document.getElementById('{{ form.patronymic.id_for_label }}').value;
+        const codeword = document.getElementById('{{ form.codeword.id_for_label }}').value;
+        const password = document.getElementById('{{ form.password.id_for_label }}').value;
+        const passwordConfirm = document.getElementById('{{ form.password_confirm.id_for_label }}').value;
+
+        if (!validateName(firstName)) {
+            alert('Имя должно содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (!validateName(lastName)) {
+            alert('Фамилия должна содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (patronymic && !validateName(patronymic)) {
+            alert('Отчество должно содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (codeword && codeword.length < 3) {
+            alert('Кодовое слово должно содержать минимум 3 символа.');
+            e.preventDefault();
+            return;
+        }
+        if (password && !validatePassword(password)) {
+            alert('Пароль должен быть не менее 8 символов, содержать цифру, букву и спецсимвол.');
+            e.preventDefault();
+            return;
+        }
+        if (password && password !== passwordConfirm) {
+            alert('Пароли не совпадают.');
+            e.preventDefault();
+            return;
+        }
+    });
+
+    // Применяем маску к полю телефона при вводе
+    document.getElementById('{{ form.phone.id_for_label }}').addEventListener('input', function () {
+        formatPhone(this);
+    });
+</script>
+{% endblock %}

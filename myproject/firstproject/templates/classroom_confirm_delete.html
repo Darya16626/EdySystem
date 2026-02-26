@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Удалить аудиторию{% endblock %}
+{% block content %}
+<div class="container main-content">
+    <div class="glass-card">
+        <h1 class="mb-4 text-danger">
+            <i class="fas fa-exclamation-triangle"></i> Удалить аудиторию
+        </h1>
+
+        <div class="alert alert-warning">
+            <h5><i class="fas fa-exclamation-circle"></i> Подтверждение</h5>
+            <p>Вы уверены, что хотите удалить аудиторию:</p>
+            <div class="bg-light p-3 rounded">
+                <h6><strong>{{ classroom }}</strong></h6>
+                <p class="mb-1">Корпус: {{ classroom.building.name }}</p>
+                <p class="mb-0">Вместимость: {{ classroom.capacity }} мест</p>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-danger flex-grow-1">
+                    <i class="fas fa-trash"></i> Да, удалить
+                </button>
+                <a href="{% url 'classrooms_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

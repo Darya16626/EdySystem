@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Добро пожаловать - EduSystem{% endblock %}
+
+{% block content %}
+<div class="hero-container">
+    <div class="hero-content">
+        <div class="welcome-section">
+            <div class="hero-illustration">
+                <i class="fas fa-graduation-cap hero-icon"></i>
+            </div>
+            
+            <h1 class="hero-title">
+                Добро пожаловать в <span class="highlight">EduSystem</span>
+            </h1>
+            
+            <p class="hero-subtitle">
+                Современная система управления образованием для учителей, сотрудников и администраторов
+            </p>
+            
+            <div class="auth-buttons">
+                <a href="{% url 'login' %}" class="btn btn-primary btn-large">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Войти
+                </a>
+                
+                <a href="{% url 'register' %}" class="btn btn-secondary btn-large">
+                    <i class="fas fa-user-plus"></i>
+                    Регистрация
+                </a>
+            </div>
+            
+            <div class="features-preview">
+                <div class="feature-item">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span>Для учителей</span>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-users"></i>
+                    <span>Для сотрудников</span>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-cogs"></i>
+                    <span>Для администраторов</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="hero-image">
+            <div class="floating-card card-1"></div>
+            <div class="floating-card card-2"></div>
+            <div class="floating-card card-3"></div>
+        </div>
+    </div>
+</div>
+
+<div class="scroll-indicator">
+    <i class="fas fa-chevron-down"></i>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация появления элементов
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+    
+    // Наблюдаем за элементами
+    document.querySelectorAll('.hero-title, .hero-subtitle, .btn-large, .feature-item').forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(30px)';
+        el.style.transition = 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+        observer.observe(el);
+    });
+    
+    // Параллакс эффект для плавающих карточек
+    window.addEventListener('scroll', () => {
+        const scrolled = window.pageYOffset;
+        const cards = document.querySelectorAll('.floating-card');
+        cards.forEach((card, index) => {
+            const speed = 0.5 + (index * 0.2);
+            card.style.transform = `translateY(${scrolled * speed}px) rotateZ(${scrolled * 0.02}deg)`;
+        });
+    });
+});
+</script>
+{% endblock %}

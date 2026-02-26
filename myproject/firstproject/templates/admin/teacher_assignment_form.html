@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Новое назначение преподавателя{% endblock %}
+
+{% block content %}
+<div class="container py-5 min-vh-100 d-flex align-items-center justify-content-center">
+    <div class="glass-card shadow-xl rounded-5 p-5 position-relative overflow-hidden w-100" style="max-width: 900px;">
+        <!-- Декоративные элементы -->
+        <div class="decor-circle circle-1"></div>
+        <div class="decor-circle circle-2"></div>
+        <div class="decor-circle circle-3"></div>
+
+        <!-- Заголовок -->
+        <div class="text-center mb-5 pb-4 position-relative">
+            <div class="header-icon mb-4">
+                <i class="fas fa-user-graduate fa-3x text-primary"></i>
+            </div>
+            <h1 class="h3 fw-bold mb-2 lh-lg text-dark">
+                Новое назначение преподавателя
+            </h1>
+            <p class="lead text-muted mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                Назначьте преподавателя на дисциплину и группу
+            </p>
+        </div>
+
+        <!-- Сообщения -->
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-4 mb-4 border-0" role="alert">
+                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'danger' %}exclamation-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-3 text-{{ message.tags|default:'info' }}"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Форма -->
+        <form method="post" novalidate class="needs-validation">
+            {% csrf_token %}
+
+            <!-- Основные поля -->
+            <div class="row g-4 mb-5">
+                <div class="col-lg-4">
+                    <div class="form-group">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="fas fa-user-tie text-primary me-2"></i>
+                            {{ form.teacher.label }}
+                        </label>
+                        {{ form.teacher }}
+                        {% if form.teacher.errors %}
+                            <div class="invalid-feedback d-block mt-2 text-danger">
+                                {{ form.teacher.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="form-group">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="fas fa-book text-success me-2"></i>
+                            {{ form.discipline.label }}
+                        </label>
+                        {{ form.discipline }}
+                        {% if form.discipline.errors %}
+                            <div class="invalid-feedback d-block mt-2 text-danger">
+                                {{ form.discipline.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="form-group">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="fas fa-users text-info me-2"></i>
+                            {{ form.group.label }}
+                        </label>
+                        {{ form.group }}
+                        {% if form.group.errors %}
+                            <div class="invalid-feedback d-block mt-2 text-danger">
+                                {{ form.group.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок автозаполнения -->
+            <div class="info-card bg-primary-subtle rounded-4 p-4 mb-5 border border-primary border-opacity-25">
+                <div class="row text-center g-4 align-items-center">
+                    <div class="col-md-4">
+                        <div class="info-icon bg-primary rounded-circle p-3 mx-auto mb-2">
+                            <i class="fas fa-clock text-white"></i>
+                        </div>
+                        <div class="h6 fw-bold text-primary mb-1">Часы</div>
+                        <div class="h4 fw-bold mb-0" id="auto-hours">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-icon bg-success rounded-circle p-3 mx-auto mb-2">
+                            <i class="fas fa-calendar-alt text-white"></i>
+                        </div>
+                        <div class="h6 fw-bold text-success mb-1">Семестр</div>
+                        <div class="h4 fw-bold mb-0" id="auto-semester">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-icon bg-success rounded-circle p-3 mx-auto mb-2">
+                            <i class="fas fa-check-circle text-white"></i>
+                        </div>
+                        <div class="h6 fw-bold text-success mb-1">Статус</div>
+                        <div class="h4 fw-bold text-success mb-0">Активно</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Переключатель -->
+            <div class="form-group mb-5">
+                <div class="form-check form-switch d-flex align-items-center p-3 rounded-4 bg-light">
+                    {{ form.is_active }}
+                    <label class="form-check-label fw-semibold ms-3 mb-0" for="{{ form.is_active.id_for_label }}">
+                        <i class="fas fa-toggle-on me-2 text-success"></i>
+                        {{ form.is_active.label }}
+                    </label>
+                </div>
+            </div>
+
+            <!-- Ошибки формы -->
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger rounded-4 mb-5 border-0">
+                    <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <!-- Кнопки -->
+            <div class="d-flex gap-3 justify-content-between pt-4 border-top">
+                <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg w-50">
+                    <i class="fas fa-save me-2"></i>
+                    Сохранить назначение
+                </button>
+                <a href="{% url 'teachers_list' %}" class="btn btn-outline-secondary btn-lg px-5 py-3 rounded-pill shadow-lg w-50 text-center">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const disciplineSelect = document.querySelector('#id_discipline');
+    const groupSelect = document.querySelector('#id_group');
+    const hoursSpan = document.querySelector('#auto-hours');
+    const semesterSpan = document.querySelector('#auto-semester');
+
+    function updateAutoFill() {
+        const discipline = disciplineSelect?.options[disciplineSelect.selectedIndex];
+        const group = groupSelect?.options[groupSelect.selectedIndex];
+
+        if (discipline?.value && group?.value) {
+            hoursSpan.textContent = (discipline.dataset.hoursPerWeek || '2') + ' ч/неделя';
+            hoursSpan.parentElement.classList.add('text-success', 'animate__animated', 'animate__pulse');
+            
+            const semesterMatch = group.textContent.match(/(\d+)-?й?\s*семестр/i);
+            const semester = semesterMatch ? semesterMatch[1] : '1';
+            semesterSpan.textContent = `${semester}-й семестр`;
+            semesterSpan.parentElement.classList.add('text-success', 'animate__animated', 'animate__pulse');
+        } else {
+            hoursSpan.textContent = '-';
+            semesterSpan.textContent = '-';
+            hoursSpan.parentElement.classList.remove('text-success', 'animate__animated', 'animate__pulse');
+            semesterSpan.parentElement.classList.remove('text-success', 'animate__animated', 'animate__pulse');
+        }
+    }
+
+    disciplineSelect?.addEventListener('change', updateAutoFill);
+    groupSelect?.addEventListener('change', updateAutoFill);
+    updateAutoFill();
+});
+</script>
+
+<style>
+.glass-card {
+    backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 
+        0 25px 45px rgba(0,0,0,0.1),
+        0 0 0 1px rgba(255,255,255,0.2) inset;
+    transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 
+        0 35px 65px rgba(0,0,0,0.15),
+        0 0 0 1px rgba(255,255,255,0.3) inset;
+}
+
+.decor-circle {
+    position: absolute;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+}
+
+.circle-1 {
+    width: 200px;
+    height: 200px;
+    top: -100px;
+    right: -100px;
+}
+
+.circle-2 {
+    width: 150px;
+    height: 150px;
+    bottom: -75px;
+    left: -75px;
+    background: linear-gradient(135deg, rgba(64, 172, 254, 0.1), rgba(0, 242, 254, 0.1));
+}
+
+.circle-3 {
+    width: 100px;
+    height: 100px;
+    top: 20%;
+    right: 10%;
+    background: linear-gradient(135deg, rgba(245, 87, 108, 0.1), rgba(240, 147, 251, 0.1));
+}
+
+.form-group label {
+    color: #495057;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+}
+
+.form-group select {
+    border-radius: 12px;
+    border: 2px solid #e9ecef;
+    padding: 12px 16px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.form-group select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+    transform: translateY(-1px);
+}
+
+.info-card {
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(13, 110, 253, 0.2);
+}
+
+.info-icon {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.form-check-input:checked {
+    background-color: #28a745;
+    border-color: #28a745;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+}
+
+.btn-outline-secondary {
+    border-color: #dee2e6;
+    color: #6c757d;
+}
+
+.btn-outline-secondary:hover {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    border-color: transparent;
+    color: white;
+    transform: translateY(-2px);
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.header-icon {
+    animation: float 6s ease-in-out infinite;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .glass-card {
+        margin: 1rem;
+        padding: 2rem 1.5rem;
+    }
+    
+    .row.g-4 > div {
+        margin-bottom: 1rem !important;
+    }
+    
+    .d-flex.gap-3 {
+        flex-direction: column;
+    }
+    
+    .w-50 {
+        width: 100% !important;
+    }
+}
+</style>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+{% endblock %}

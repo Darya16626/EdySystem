@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Удалить дисциплину{% endblock %}
+
+{% block content %}
+<div class="api-discipline-delete-container">
+    <div class="page-header">
+        <h1><i class="fas fa-trash me-2"></i>Удалить дисциплину</h1>
+        <p>{{ discipline.name }}</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert-message alert-{{ message.tags }} fade-in">
+            <i class="alert-icon {% if message.tags == 'success' %}fas fa-check-circle{% elif message.tags == 'error' %}fas fa-exclamation-triangle{% else %}fas fa-info-circle{% endif %}"></i>
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.style.opacity='0'; setTimeout(() => this.parentElement.remove(), 300)">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card glass-card">
+        <div class="card-body">
+            <p>Вы действительно хотите удалить дисциплину <strong>{{ discipline.name }}</strong>?</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash me-2"></i>Удалить
+                </button>
+                <a href="{% url 'api_disciplines_list' %}" class="btn btn-secondary ms-2">
+                    <i class="fas fa-arrow-left me-2"></i>Отмена
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.api-discipline-delete-container {
+    padding: 1.5rem;
+}
+
+.card {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.btn-danger {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background: #6b7280;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+}
+</style>
+{% endblock %}

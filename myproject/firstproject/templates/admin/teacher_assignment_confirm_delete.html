@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Деактивировать назначение{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+            <div class="glass-card shadow-xl rounded-4 overflow-hidden" style="margin-top: 6rem;">
+                
+                <!-- Warning Header -->
+                <div class="warning-header position-relative overflow-hidden p-5 text-center">
+                    <div class="warning-bg"></div>
+                    <div class="position-relative z-index-1">
+                        <div class="warning-icon mb-4">
+                            <i class="fas fa-exclamation-triangle fa-4x text-warning"></i>
+                        </div>
+                        <h1 class="h3 fw-bold mb-2 text-white">Подтверждение действия</h1>
+                        <p class="lead text-white-50 mb-0">Назначение будет <strong>деактивировано</strong></p>
+                    </div>
+                </div>
+
+                <!-- Content -->
+                <div class="p-5">
+                    <div class="alert alert-warning border-0 rounded-4 mb-5 shadow-sm" role="alert">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3 mt-1">
+                                <i class="fas fa-info-circle fa-lg text-warning"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="alert-heading mb-2">Внимание!</h5>
+                                <p class="mb-1">Это действие <strong>нельзя отменить</strong>. Деактивированное назначение можно будет восстановить только через администратора.</p>
+                                <hr class="my-2">
+                                <small class="opacity-75">Дата создания: <strong>{{ assignment.created_at|date:"d.m.Y H:i" }}</strong></small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assignment Preview Card -->
+                    <div class="assignment-preview-card shadow-lg rounded-4 border-0 overflow-hidden mb-5">
+                        <div class="p-4 bg-gradient-primary text-white">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-lg bg-white bg-opacity-20 rounded-3 me-3 p-3">
+                                    <i class="fas fa-chalkboard-teacher fa-2x opacity-90"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">{{ assignment.teacher.full_name|default:assignment.teacher.email }}</h6>
+                                    <small class="opacity-75">{{ assignment.teacher.email }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="row g-4 text-center">
+                                <div class="col-4">
+                                    <div class="feature-icon mb-3">
+                                        <i class="fas fa-book fa-2x text-info mb-2"></i>
+                                    </div>
+                                    <h6 class="fw-bold mb-1">{{ assignment.discipline.name }}</h6>
+                                    {% if assignment.discipline.short_name %}
+                                    <span class="badge bg-info bg-opacity-50">{{ assignment.discipline.short_name }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="col-4">
+                                    <div class="feature-icon mb-3">
+                                        <i class="fas fa-users fa-2x text-success mb-2"></i>
+                                    </div>
+                                    <h6 class="fw-bold mb-1">{{ assignment.group }}</h6>
+                                    <span class="badge bg-success bg-opacity-50">{{ assignment.group.get_course_display }}</span>
+                                </div>
+                                <div class="col-4">
+                                    <div class="feature-icon mb-3">
+                                        <i class="fas fa-stopwatch fa-2x text-warning mb-2"></i>
+                                    </div>
+                                    <h6 class="fw-bold mb-2">{{ assignment.hours_per_week }} ч/неделя</h6>
+                                    <span class="badge bg-warning bg-opacity-75 px-3 py-2">{{ assignment.get_semester_display }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="confirm" value="yes">
+                        
+                        <div class="d-flex gap-3">
+                            <button type="submit" 
+                                    class="btn btn-danger btn-lg flex-fill rounded-3 shadow-lg px-5 py-3 fw-semibold confirm-btn"
+                                    onclick="return confirmAction()">
+                                <i class="fas fa-trash-alt me-2"></i>
+                                Деактивировать назначение
+                            </button>
+                            <a href="{% url 'teachers_list' %}" class="btn btn-outline-secondary btn-lg px-5 py-3 rounded-3 fw-semibold">
+                                <i class="fas fa-times me-2"></i>Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.warning-header {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.warning-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.15) 0%, transparent 50%);
+}
+
+.assignment-preview-card {
+    background: rgba(255,255,255,0.98);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.4);
+    transition: all 0.3s ease;
+}
+
+.assignment-preview-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+.feature-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+    border-radius: 12px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-btn {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    border: none;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.confirm-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px rgba(220, 38, 127, 0.4);
+}
+
+.glass-card {
+    background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(30px);
+    border: 1px solid rgba(255,255,255,0.4);
+}
+
+.shadow-xl {
+    box-shadow: 0 25px 60px rgba(0,0,0,0.15) !important;
+}
+</style>
+
+<script>
+function confirmAction() {
+    return confirm('⚠️ Вы уверены?\n\nЭто действие нельзя отменить автоматически.\nДеактивированное назначение можно восстановить только через администратора.');
+}
+</script>
+{% endblock %}

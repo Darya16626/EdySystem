@@ -1,0 +1,689 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Формирование расписания{% endblock %}
+
+{% block content %}
+<!-- Кнопка переключения темы -->
+<div class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+    <i id="theme-icon" class="theme-icon fas fa-sun"></i>
+</div>
+
+<div class="form-schedule-page">
+  <div class="hero-header">
+    <h1>📚 Расписание на неделю</h1>
+    <p>Автоматически сформированное и сохраненное расписание для всех преподавателей</p>
+  </div>
+
+  <div class="controls">
+    <div class="btn-group">
+      <form method="post" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" name="action" value="regenerate" class="btn btn-primary btn-lg">
+          🔄 Переформировать расписание
+        </button>
+      </form>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-success">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% if schedule_data %}
+  <div class="schedule-container">
+    {% for teacher, schedule in schedule_data.items %}
+    <div class="teacher-schedule-block" data-teacher-id="{{ teacher.id }}">
+      <div class="teacher-header">
+        <h2>{{ teacher.first_name }} {{ teacher.last_name }}{% if not teacher.first_name and not teacher.last_name %}{{ teacher.email }}{% endif %}</h2>
+        <span class="teacher-hours">{{ schedule|length }} занятий на неделю</span>
+      </div>
+
+      <div class="weekly-schedule">
+        <div class="schedule-grid">
+          <!-- Заголовки дней недели -->
+          <div class="day-header empty"></div>
+          {% for day in DAYS %}
+          <div class="day-header">
+            <div class="day-name">{{ day }}</div>
+          </div>
+          {% endfor %}
+
+          <!-- Временные слоты -->
+          {% for slot in SLOTS %}
+          <div class="time-label">
+            {{ slot.0 }}<br>
+            <small>{{ slot.1 }}</small>
+          </div>
+          {% for day in DAYS %}
+          <div class="day-cell" data-day="{{ day }}" data-time="{{ slot.0 }}">
+            {% for item in schedule %}
+              {% if item.day == day and item.start_time == slot.0 %}
+              <div class="lesson-card" data-schedule-id="{{ item.id }}">
+                <div class="lesson-main">
+                  <div class="subject">{{ item.discipline.name }}</div>
+                  <div class="group">{{ item.group.name }}</div>
+                  <div class="teacher">{{ item.teacher_name }}</div>
+                </div>
+                <div class="lesson-room">
+                  {% if item.building %}{{ item.building.name }}, {% endif %}
+                  {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                </div>
+                <div class="lesson-actions">
+                  <button class="btn-edit" title="Редактировать">✏️</button>
+                  <button class="btn-delete" title="Удалить">🗑️</button>
+                </div>
+              </div>
+              {% endif %}
+            {% endfor %}
+            <div class="empty-slot add-lesson" data-day="{{ day }}" data-time="{{ slot.0 }}">
+              ➕ Добавить занятие
+            </div>
+          </div>
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="info-section">
+    <h4>🎯 Управление расписанием</h4>
+    <p>Добавляйте, редактируйте и удаляйте занятия. Все изменения сохраняются в базе данных автоматически.</p>
+  </div>
+</div>
+
+<!-- Модальное окно -->
+<div id="scheduleModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h3 id="modalTitle">Добавить занятие</h3>
+    <form id="scheduleForm" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <input type="hidden" name="schedule_id" id="schedule_id">
+      <input type="hidden" name="day" id="modal_day">
+      <input type="hidden" name="start_time" id="modal_time">
+      <input type="hidden" name="teacher_id" id="modal_teacher_id">
+
+      <div class="form-group">
+        <label>Дисциплина:</label>
+        <select name="discipline" id="modal_discipline" required>
+          <option value="">Выберите преподавателя</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Группа:</label>
+        <select name="group" id="modal_group" required>
+          <option value="">Выберите преподавателя</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Аудитория:</label>
+        <select name="classroom" id="modal_classroom">
+          <option value="">Не выбрана</option>
+          {% for classroom in classrooms %}
+          <option value="{{ classroom.id }}">{{ classroom.building.name }} А{{ classroom.number }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-buttons">
+        <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+        <button type="button" id="cancelBtn" class="btn btn-secondary">Отмена</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+:root {
+    /* Цвета как на странице авторизации - светлые голубые тона */
+    --bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+    --glass-bg: rgba(255, 255, 255, 0.95);
+    --glass-border: rgba(255, 255, 255, 0.3);
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --shadow-light: 0 25px 50px rgba(0,0,0,0.15);
+    --shadow-hover: 0 20px 40px rgba(0,0,0,0.3);
+    --primary-gradient: linear-gradient(135deg, #3b82f6, #60a5fa);
+    --success-gradient: linear-gradient(135deg, #10b981, #34d399);
+}
+
+[data-theme="dark"] {
+    /* Темная тема как на странице авторизации */
+    --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --glass-bg: rgba(30, 41, 59, 0.95);
+    --glass-border: rgba(51, 65, 85, 0.5);
+    --text-primary: #f8fafc;
+    --text-secondary: #e2e8f0;
+    --text-muted: #cbd5e1;
+    --shadow-light: 0 25px 50px rgba(0,0,0,0.4);
+    --shadow-hover: 0 30px 60px rgba(0,0,0,0.5);
+    --primary-gradient: linear-gradient(135deg, #3b82f6, #60a5fa);
+    --success-gradient: linear-gradient(135deg, #10b981, #34d399);
+}
+
+/* Базовые стили */
+.form-schedule-page { 
+    min-height: 100vh; 
+    background: var(--bg-gradient); 
+    padding: 2rem 0; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Кнопка переключения темы */
+.theme-toggle {
+    position: fixed;
+    top: 1.5rem;
+    right: 2rem;
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: var(--shadow-light);
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.05);
+    box-shadow: var(--shadow-hover);
+}
+
+.theme-icon {
+    font-size: 1.2rem;
+    transition: all 0.3s ease;
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .theme-icon {
+    color: #fbbf24;
+}
+
+.hero-header { 
+    max-width: 1200px; 
+    margin: 0 auto 3rem; 
+    padding: 0 2rem; 
+    text-align: center; 
+    color: var(--text-primary); 
+}
+.hero-header h1 { 
+    font-size: 2.5rem; 
+    font-weight: 800; 
+    margin: 0 0 0.5rem 0; 
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hero-header p { 
+    font-size: 1.2rem; 
+    margin: 0; 
+    color: var(--text-secondary);
+}
+
+.controls { 
+    max-width: 1200px; 
+    margin: 0 auto 3rem; 
+    padding: 0 2rem; 
+    text-align: center; 
+}
+.btn-group { 
+    display: flex; 
+    gap: 1rem; 
+    justify-content: center; 
+    flex-wrap: wrap; 
+}
+.btn { 
+    display: inline-block; 
+    padding: 1rem 2.5rem; 
+    border-radius: 50px; 
+    border: none; 
+    font-weight: 700; 
+    font-size: 1.1rem; 
+    cursor: pointer; 
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    box-shadow: var(--shadow-light);
+    color: white;
+}
+.btn-primary { 
+    background: var(--primary-gradient); 
+}
+.btn-primary:hover { 
+    transform: translateY(-3px); 
+    box-shadow: var(--shadow-hover); 
+}
+.btn-secondary { 
+    background: linear-gradient(135deg, #6b7280, #9ca3af); 
+}
+.btn-secondary:hover { 
+    background: linear-gradient(135deg, #4b5563, #6b7280); 
+    transform: translateY(-2px);
+}
+
+.schedule-container { 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    padding: 0 2rem; 
+}
+.teacher-schedule-block { 
+    background: var(--glass-bg); 
+    border-radius: 24px; 
+    padding: 2rem; 
+    margin-bottom: 2rem; 
+    box-shadow: var(--shadow-light); 
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    transition: all 0.3s ease;
+}
+.teacher-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 2rem; 
+    padding-bottom: 1rem; 
+    border-bottom: 2px solid rgba(255,255,255,0.2); 
+}
+.teacher-header h2 { 
+    margin: 0; 
+    font-size: 1.8rem; 
+    background: var(--primary-gradient); 
+    -webkit-background-clip: text; 
+    -webkit-text-fill-color: transparent; 
+    background-clip: text;
+}
+.teacher-hours { 
+    background: rgba(227, 242, 253, 0.8); 
+    color: #1976d2; 
+    padding: 0.5rem 1rem; 
+    border-radius: 20px; 
+    font-weight: 700; 
+    font-size: 0.9rem; 
+}
+
+.schedule-grid { 
+    display: grid; 
+    grid-template-columns: 80px repeat(7, 1fr); 
+    gap: 1px; 
+    background: rgba(226, 232, 240, 0.5); 
+    border-radius: 16px; 
+    overflow: hidden; 
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.1); 
+}
+.day-header { 
+    background: var(--primary-gradient); 
+    color: white; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    min-height: 80px; 
+    font-weight: 700; 
+}
+.day-header.empty { 
+    background: rgba(248, 250, 252, 0.7); 
+}
+.day-name { 
+    font-size: 1.1rem; 
+    margin-bottom: 0.25rem; 
+}
+.time-label { 
+    background: rgba(248, 250, 252, 0.7); 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    min-height: 120px; 
+    font-weight: 600; 
+    color: var(--text-secondary); 
+    font-size: 0.95rem; 
+}
+.time-label small { 
+    font-size: 0.8rem; 
+    opacity: 0.7; 
+}
+.day-cell { 
+    min-height: 120px; 
+    background: rgba(255,255,255,0.8); 
+    display: flex; 
+    flex-direction: column; 
+    gap: 4px; 
+    padding: 8px; 
+    overflow-y: auto; 
+    position: relative; 
+    transition: all 0.3s ease;
+}
+.lesson-card { 
+    background: var(--primary-gradient); 
+    color: white; 
+    padding: 0.75rem; 
+    border-radius: 12px; 
+    font-size: 0.85rem; 
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); 
+    transition: all 0.3s ease; 
+    flex: 1; 
+    cursor: pointer; 
+    position: relative; 
+}
+.lesson-card:hover { 
+    transform: translateY(-2px) scale(1.02); 
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4); 
+}
+.lesson-main { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 1px; 
+    margin-bottom: 2px; 
+}
+.subject { 
+    font-weight: 700; 
+    font-size: 0.85rem; 
+    line-height: 1.1; 
+}
+.group { 
+    font-size: 0.7rem; 
+    opacity: 0.95; 
+    background: rgba(255,255,255,0.2); 
+    padding: 1px 5px; 
+    border-radius: 6px; 
+    align-self: flex-start; 
+}
+.teacher { 
+    font-size: 0.65rem; 
+    opacity: 0.9; 
+    font-weight: 600; 
+    color: rgba(255,255,255,0.95); 
+    background: rgba(255,255,255,0.15); 
+    padding: 1px 4px; 
+    border-radius: 4px; 
+    margin-top: 1px; 
+}
+.lesson-room { 
+    font-size: 0.7rem; 
+    opacity: 0.9; 
+    font-weight: 500; 
+}
+.lesson-actions { 
+    position: absolute; 
+    top: 4px; 
+    right: 4px; 
+    opacity: 0; 
+    transition: opacity 0.2s; 
+}
+.lesson-card:hover .lesson-actions { 
+    opacity: 1; 
+}
+.btn-edit, .btn-delete { 
+    background: none; 
+    border: none; 
+    color: white; 
+    font-size: 14px; 
+    cursor: pointer; 
+    margin-left: 4px; 
+}
+.btn-delete { 
+    color: #fecaca; 
+}
+.empty-slot { 
+    height: 100%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    color: var(--text-muted); 
+    font-size: 0.9rem; 
+}
+.add-lesson { 
+    cursor: pointer; 
+    transition: all 0.2s; 
+}
+.add-lesson:hover { 
+    background: rgba(219, 234, 254, 0.8); 
+    transform: scale(1.02); 
+}
+
+.modal { 
+    display: none; 
+    position: fixed; 
+    z-index: 1000; 
+    left: 0; 
+    top: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: rgba(0,0,0,0.5); 
+}
+.modal-content { 
+    background: var(--glass-bg); 
+    margin: 10% auto; 
+    padding: 2rem; 
+    border-radius: 16px; 
+    width: 90%; 
+    max-width: 500px; 
+    position: relative; 
+    box-shadow: var(--shadow-light); 
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    color: var(--text-primary);
+}
+.close { 
+    position: absolute; 
+    right: 1rem; 
+    top: 1rem; 
+    font-size: 2rem; 
+    cursor: pointer; 
+    color: var(--text-muted); 
+}
+.close:hover { 
+    color: var(--text-primary); 
+}
+.form-group { 
+    margin-bottom: 1.5rem; 
+}
+.form-group label { 
+    display: block; 
+    margin-bottom: 0.5rem; 
+    font-weight: 600; 
+    color: var(--text-primary); 
+}
+.form-group select { 
+    width: 100%; 
+    padding: 0.75rem; 
+    border: 2px solid rgba(229, 231, 235, 0.7); 
+    border-radius: 8px; 
+    font-size: 1rem;
+    background: rgba(255,255,255,0.9);
+    color: var(--text-primary);
+}
+.form-buttons { 
+    display: flex; 
+    gap: 1rem; 
+    justify-content: flex-end; 
+}
+.alert { 
+    max-width: 1200px; 
+    margin: 1rem auto; 
+    padding: 1rem 2rem; 
+    border-radius: 12px; 
+    text-align: center;
+    background: rgba(209, 250, 229, 0.9);
+    color: #065f46;
+}
+.info-section { 
+    max-width: 1200px; 
+    margin: 3rem auto 2rem; 
+    padding: 2rem; 
+    background: var(--glass-bg); 
+    border-radius: 24px; 
+    text-align: center; 
+    box-shadow: var(--shadow-light); 
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+}
+.info-section h4 { 
+    font-size: 1.4rem; 
+    color: var(--text-primary); 
+    margin-bottom: 1rem; 
+}
+.info-section p { 
+    font-size: 1.1rem; 
+    color: var(--text-muted); 
+    line-height: 1.6; 
+    max-width: 600px; 
+    margin: 0 auto; 
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Инициализация темы
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+
+    const modal = document.getElementById('scheduleModal');
+    const form = document.getElementById('scheduleForm');
+    const closeBtn = document.querySelector('.close');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    // Глобальный объект: teacherId → {disciplines: [...], groups: [...]}
+    const teacherData = {
+        {% for teacher_id, data in teacher_assignments.items %}
+        "{{ teacher_id }}": {
+            disciplines: [
+                {% for disc in data.disciplines %}
+                {id: {{ disc.id }}, name: "{{ disc.name|escapejs }}"},
+                {% endfor %}
+            ],
+            groups: [
+                {% for grp in data.groups %}
+                {id: {{ grp.id }}, name: "{{ grp.name|escapejs }}"},
+                {% endfor %}
+            ]
+        },
+        {% endfor %}
+    };
+
+    // Утилита: заполнить select
+    function fillSelect(select, options) {
+        select.innerHTML = '<option value="">Выберите</option>';
+        options.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt.id;
+            option.textContent = opt.name;
+            select.appendChild(option);
+        });
+    }
+
+    // Добавление занятия
+    document.querySelectorAll('.add-lesson').forEach(cell => {
+        cell.addEventListener('click', function() {
+            const teacherBlock = this.closest('.teacher-schedule-block');
+            const teacherId = teacherBlock.dataset.teacherId;
+
+            document.getElementById('modalTitle').textContent = 'Добавить занятие';
+            document.getElementById('schedule_id').value = '';
+            document.getElementById('modal_day').value = this.dataset.day;
+            document.getElementById('modal_time').value = this.dataset.time;
+            document.getElementById('modal_teacher_id').value = teacherId;
+
+            const data = teacherData[teacherId] || {disciplines: [], groups: []};
+            fillSelect(document.getElementById('modal_discipline'), data.disciplines);
+            fillSelect(document.getElementById('modal_group'), data.groups);
+
+            document.getElementById('modal_discipline').value = '';
+            document.getElementById('modal_group').value = '';
+            document.getElementById('modal_classroom').value = '';
+
+            modal.style.display = 'block';
+        });
+    });
+
+    // Редактирование
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const card = this.closest('.lesson-card');
+            document.getElementById('modalTitle').textContent = 'Редактировать занятие';
+            document.getElementById('schedule_id').value = card.dataset.scheduleId;
+            modal.style.display = 'block';
+        });
+    });
+
+    // Удаление
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (confirm('Удалить это занятие?')) {
+                const card = this.closest('.lesson-card');
+                fetch('{% url "delete_schedule" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({schedule_id: card.dataset.scheduleId})
+                }).then(response => response.json()).then(data => {
+                    if (data.success) location.reload();
+                    else alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+                });
+            }
+        });
+    });
+
+    // Закрытие модального окна
+    closeBtn.onclick = () => modal.style.display = 'none';
+    cancelBtn.onclick = () => modal.style.display = 'none';
+    window.onclick = (e) => { if (e.target == modal) modal.style.display = 'none'; };
+
+    // Отправка формы
+    form.onsubmit = function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        fetch('', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+        }).then(response => response.json()).then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+            }
+        });
+    };
+});
+
+function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+    updateThemeIcon(newTheme);
+}
+
+function updateThemeIcon(theme) {
+    const icon = document.getElementById('theme-icon');
+    if (theme === 'dark') {
+        icon.className = 'theme-icon fas fa-sun';
+    } else {
+        icon.className = 'theme-icon fas fa-moon';
+    }
+}
+</script>
+{% endblock %}

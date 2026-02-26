@@ -1,0 +1,181 @@
+<!-- templates/registration/register.html -->
+{% extends 'base.html' %}
+{% block title %}Регистрация - EduSystem{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="glass-card">
+        <h2><i class="fas fa-user-plus"></i> Регистрация</h2>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <i class="fas fa-{{ message.tags|add:'-circle' }}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %} 
+
+        <form method="post" id="registration-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label><i class="fas fa-user"></i> Имя</label>
+                {{ form.first_name }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-user"></i> Фамилия</label>
+                {{ form.last_name }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-user"></i> Отчество</label>
+                {{ form.patronymic }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-envelope"></i> Email</label>
+                {{ form.email }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-key"></i> Кодовое слово</label>
+                {{ form.codeword }}
+                <small class="form-text text-muted">{{ form.codeword.help_text }}</small>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-briefcase"></i> Роль</label>
+                {{ form.role }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-phone"></i> Телефон</label>
+                {{ form.phone }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-lock"></i> Пароль</label>
+                {{ form.password }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-lock-open"></i> Подтверждение пароля</label>
+                {{ form.password_confirm }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-check"></i> Зарегистрироваться
+            </button>
+        </form>
+
+        <p style="text-align: center; margin-top: 1.5rem;">
+            <a href="{% url 'login' %}" class="link">
+                <i class="fas fa-sign-in-alt"></i> Уже есть аккаунт? Войти
+            </a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Маска телефона +7 (___) ___-__-__
+    function formatPhone(input) {
+        let value = input.value.replace(/\D/g, '').substring(0, 11);
+        let formatted = '';
+        if (value.length > 0) {
+            formatted = '+' + value;
+        }
+        if (value.length > 1) {
+            formatted = '+7 (' + value.substring(1, 4);
+        }
+        if (value.length >= 4) {
+            formatted += ') ' + value.substring(4, 7);
+        }
+        if (value.length >= 7) {
+            formatted += '-' + value.substring(7, 9);
+        }
+        if (value.length >= 9) {
+            formatted += '-' + value.substring(9);
+        }
+        input.value = formatted;
+    }
+
+    // Валидация ФИО (только буквы и пробелы)
+    function validateName(value) {
+        return /^[а-яА-ЯёЁa-zA-Z\s\-]+$/.test(value.trim());
+    }
+
+    // Валидация телефона: принимает как +7 (999) 999-99-99, так и +79999999999
+    function validatePhone(value) {
+        const digits = value.replace(/\D/g, '');
+        return /^\+?7\d{10}$/.test(digits) && digits.length === 11;
+    }
+
+    // Валидация email
+    function validateEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    }
+
+    // Валидация пароля (≥8 символов, минимум 1 цифра, 1 буква, 1 спецсимвол)
+    function validatePassword(value) {
+        if (value.length < 8) return false;
+        if (!/\d/.test(value)) return false;
+        if (!/[a-zA-Z]/.test(value)) return false;
+        if (!/[^a-zA-Z0-9\s]/.test(value)) return false;
+        return true;
+    }
+
+    // Валидация кодового слова (минимум 3 символа)
+    function validateCodeword(value) {
+        return value.trim().length >= 3;
+    }
+
+    // Валидация формы при отправке
+    document.getElementById('registration-form').addEventListener('submit', function (e) {
+        const firstName = document.getElementById('id_first_name').value.trim();
+        const lastName = document.getElementById('id_last_name').value.trim();
+        const patronymic = document.getElementById('id_patronymic').value.trim();
+        const email = document.getElementById('id_email').value.trim();
+        const codeword = document.getElementById('id_codeword').value.trim();
+        const phone = document.getElementById('id_phone').value.trim();
+        const password = document.getElementById('id_password').value;
+        const passwordConfirm = document.getElementById('id_password_confirm').value;
+
+        if (!validateName(firstName)) {
+            alert('Имя должно содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (!validateName(lastName)) {
+            alert('Фамилия должна содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (!validateName(patronymic) && patronymic.length > 0) {
+            alert('Отчество должно содержать только буквы.');
+            e.preventDefault();
+            return;
+        }
+        if (!validateEmail(email)) {
+            alert('Введите корректный email.');
+            e.preventDefault();
+            return;
+        }
+        if (!validateCodeword(codeword)) {
+            alert('Кодовое слово должно содержать минимум 3 символа.');
+            e.preventDefault();
+            return;
+        }
+        if (!validatePhone(phone)) {
+            alert('Введите корректный номер телефона в формате +7 (999) 999-99-99.');
+            e.preventDefault();
+            return;
+        }
+        if (!validatePassword(password)) {
+            alert('Пароль должен быть не менее 8 символов, содержать цифру, букву и спецсимвол.');
+            e.preventDefault();
+            return;
+        }
+        if (password !== passwordConfirm) {
+            alert('Пароли не совпадают.');
+            e.preventDefault();
+            return;
+        }
+    });
+
+    // Применяем маску к полю телефона при вводе
+    document.getElementById('id_phone').addEventListener('input', function () {
+        formatPhone(this);
+    });
+</script>
+{% endblock %}

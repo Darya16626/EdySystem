@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% block title %}Аудитории{% endblock %}
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div class="header-content">
+            <h1><i class="fas fa-chalkboard icon-lg me-3"></i>Аудитории</h1>
+            <div class="header-stats">
+                <span class="stat-badge bg-gradient-primary">
+                    <i class="fas fa-list me-2"></i>{{ total_classrooms }}
+                </span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{% url 'classrooms_create' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus me-2"></i>Добавить аудиторию
+            </a>
+            <!-- API кнопка -->
+            <a href="{% url 'api_classrooms_list' %}" class="btn btn-success btn-lg">
+                <i class="fas fa-plug me-2"></i>API аудиторий
+            </a>
+            <!-- КНОПКА БЭКАПА АУДИТОРИЙ -->
+            <a href="{% url 'classroom_backup' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-download me-2"></i>Резервная копия
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert-card alert-{{ message.tags }} animate-in">
+                <i class="fas fa-check-circle me-2"></i>{{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="table-container">
+        <div class="table-card">
+            <div class="table-header">
+                <h3>Все аудитории</h3>
+                <div class="stats-info">
+                    <span class="stat-item">
+                        <span class="stat-label">Активных:</span>
+                        <strong class="stat-number active-count">{{ active_classrooms_count }}</strong>
+                    </span>
+                    <span class="stat-item">
+                        <span class="stat-label">Неактивных:</span>
+                        <strong class="stat-number inactive-count">{{ inactive_classrooms_count }}</strong>
+                    </span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="modern-table">
+                    <thead>
+                        <tr>
+                            <th>Аудитория</th>
+                            <th>Корпус</th>
+                            <th>Этаж</th>
+                            <th>Вместимость</th>
+                            <th>Оборудование</th>
+                            <th>Статус</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for classroom in classrooms %}
+                        <tr class="table-row-hover {% if not classroom.is_active %}inactive-row{% endif %}">
+                            <td class="classroom-cell">
+                                <div class="classroom-primary">
+                                    <strong>{{ classroom.number }}</strong>
+                                    <span class="floor-badge">{{ classroom.floor }} этаж</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-info building-badge">
+                                    {{ classroom.building.short_name|default:classroom.building.name }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="capacity-info">
+                                    <span class="capacity-badge badge-capacity bg-{% if classroom.capacity < 30 %}secondary{% elif classroom.capacity < 60 %}primary{% else %}success{% endif %}">
+                                        {{ classroom.capacity }} мест
+                                    </span>
+                                    <small class="capacity-type">{{ classroom.get_capacity_type_display }}</small>
+                                </div>
+                            </td>
+                            <td>
+                                {% if classroom.equipment %}
+                                    <div class="equipment-tags">
+                                        {% for eq in classroom.equipment.split|slice:":3" %}
+                                            <span class="eq-tag">{{ eq }}</span>
+                                        {% endfor %}
+                                        {% if classroom.equipment.split|length > 3 %}<span class="eq-more">+{{ classroom.equipment.split|length|add:-3 }}</span>{% endif %}
+                                    </div>
+                                {% else %}
+                                    <span class="no-equipment">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if classroom.is_active %}
+                                    <span class="badge badge-success status-active">Активна</span>
+                                {% else %}
+                                    <span class="badge badge-secondary status-inactive">Неактивна</span>
+                                {% endif %}
+                            </td>
+                            <td class="actions-cell">
+                                <div class="action-buttons">
+                                    <a href="{% url 'classrooms_edit' classroom.pk %}" class="btn-action-icon primary" title="Редактировать">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'classrooms_toggle' classroom.pk %}" class="btn-action-icon warning toggle-btn" title="{% if classroom.is_active %}Деактивировать{% else %}Активировать{% endif %}">
+                                        <i class="fas fa-toggle-{% if classroom.is_active %}off{% else %}on{% endif %}"></i>
+                                    </a>
+                                    <a href="{% url 'classrooms_delete' classroom.pk %}" class="btn-action-icon danger" title="Удалить">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                <div class="empty-content">
+                                    <i class="fas fa-chalkboard fa-3x mb-3 opacity-50"></i>
+                                    <h3>Аудитории не найдены</h3>
+                                    <p>Начните с добавления первой аудитории</p>
+                                    <a href="{% url 'classrooms_create' %}" class="btn btn-primary mt-3">
+                                        <i class="fas fa-plus me-2"></i>Добавить первую
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-footer">
+        <a href="{% url 'buildings_audiences' %}" class="btn btn-secondary btn-lg">
+            <i class="fas fa-arrow-left me-2"></i>Назад к обзору
+        </a>
+    </div>
+</div>
+
+<style>
+.page-container { max-width: 1400px; margin: 0 auto; padding: 2rem 1rem; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1.5rem; }
+.header-content { display: flex; align-items: center; gap: 2rem; }
+.header-actions { display: flex; gap: 0.75rem; }
+.header-stats .stat-badge { padding: 0.75rem 1.5rem; border-radius: 25px; font-weight: 700; font-size: 1.1rem; }
+.icon-lg { font-size: 2.8rem; color: #10b981; }
+.alert-card { padding: 1.5rem 2rem; border-radius: 20px; margin-bottom: 2rem; backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.25); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+.alert-success { background: rgba(16,185,129,0.15); border-color: #10b981aa; color: #059669; }
+.animate-in { animation: slideInRight 0.4s cubic-bezier(0.4,0,0.2,1); }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+.table-container { margin-bottom: 3rem; }
+.table-card { background: rgba(255,255,255,0.12); backdrop-filter: blur(25px); border-radius: 28px; border: 1px solid rgba(255,255,255,0.2); overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+.table-header { display: flex; justify-content: space-between; align-items: center; padding: 2.5rem 3rem; border-bottom: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); }
+.table-header h3 { margin: 0; font-size: 1.7rem; font-weight: 700; background: linear-gradient(135deg, #1e40af, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stats-info { display: flex; gap: 2rem; }
+.stat-item { display: flex; flex-direction: column; align-items: center; }
+.stat-label { font-size: 0.85rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-number { font-size: 1.4rem; font-weight: 800; color: #1f2937; }
+.active-count { color: #10b981; }
+.inactive-count { color: #6b7280; }
+.modern-table { width: 100%; border-collapse: collapse; margin: 0; background: transparent; }
+.modern-table th { padding: 1.75rem 1.25rem; text-align: left; font-weight: 700; color: #374151; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid rgba(0,0,0,0.08); position: relative; }
+.modern-table th::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #3b82f6, transparent); opacity: 0; transition: opacity 0.3s; }
+.modern-table td { padding: 1.75rem 1.25rem; vertical-align: middle; border-bottom: 1px solid rgba(0,0,0,0.06); transition: all 0.3s ease; }
+.table-row-hover:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+.inactive-row { opacity: 0.7; background: rgba(107,114,128,0.05); }
+.inactive-row:hover { opacity: 1; }
+.classroom-cell { max-width: 200px; }
+.classroom-primary { display: flex; flex-direction: column; gap: 0.25rem; }
+.floor-badge { background: rgba(59,130,246,0.1); color: #3b82f6; padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+.building-badge { padding: 0.6rem 1.2rem; font-size: 0.9rem; font-weight: 600; }
+.capacity-info { display: flex; flex-direction: column; gap: 0.5rem; }
+.capacity-badge { font-size: 0.85rem; padding: 0.6rem 1.2rem; font-weight: 700; }
+.capacity-type { font-size: 0.8rem; color: #6b7280; font-weight: 500; }
+.equipment-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.eq-tag { background: rgba(16,185,129,0.15); color: #059669; padding: 0.3rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 500; }
+.eq-more { background: rgba(107,114,128,0.15); color: #6b7280; }
+.no-equipment { color: #9ca3af; font-style: italic; }
+.status-active { box-shadow: 0 0 0 2px rgba(16,185,129,0.3); }
+.status-inactive { opacity: 0.7; }
+.action-buttons { display: flex; gap: 0.5rem; }
+.btn-action-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); border: none; font-size: 1rem; position: relative; overflow: hidden; }
+.btn-action-icon::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); transition: left 0.5s; }
+.btn-action-icon:hover::before { left: 100%; }
+.btn-action-icon.primary { background: rgba(59,130,246,0.15); color: #3b82f6; }
+.btn-action-icon.primary:hover { background: rgba(59,130,246,0.3); transform: scale(1.1); }
+.btn-action-icon.warning { background: rgba(251,191,36,0.15); color: #f59e0b; }
+.btn-action-icon.warning:hover { background: rgba(251,191,36,0.3); transform: scale(1.1); }
+.btn-action-icon.danger { background: rgba(239,68,68,0.15); color: #dc2626; }
+.btn-action-icon.danger:hover { background: rgba(239,68,68,0.3); transform: scale(1.1); }
+.toggle-btn:hover { animation: pulse 1s infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.empty-state { text-align: center; color: #6b7280; padding: 5rem 2rem; background: rgba(255,255,255,0.05); border-radius: 20px; }
+.empty-content h3 { color: #374151; margin-bottom: 0.5rem; }
+.empty-content p { margin-bottom: 1.5rem; opacity: 0.8; }
+.page-footer { text-align: center; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); }
+.bg-gradient-primary { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white !important; }
+@media (max-width: 992px) { 
+    .table-header { flex-direction: column; align-items: stretch; gap: 1.5rem; text-align: center; }
+    .stats-info { justify-content: center; }
+    .modern-table { font-size: 0.9rem; }
+    .modern-table th, .modern-table td { padding: 1.25rem 0.75rem; }
+    .header-content { flex-direction: column; text-align: center; gap: 1rem; }
+}
+@media (max-width: 768px) {
+    .page-header { flex-direction: column; align-items: stretch; text-align: center; }
+    .action-buttons { flex-direction: column; gap: 0.75rem; }
+    .equipment-tags { flex-direction: column; }
+    .capacity-info { align-items: center; }
+}
+</style>
+{% endblock %}

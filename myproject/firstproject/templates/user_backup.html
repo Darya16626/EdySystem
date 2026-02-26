@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Резервная копия пользователей{% endblock %}
+
+{% block content %}
+<div class="admin-users-container">
+    <div class="users-header">
+        <div class="header-left">
+            <h1 class="page-title">
+                <i class="fas fa-download me-2"></i>
+                Резервная копия пользователей
+            </h1>
+            <p class="page-subtitle">Экспорт всех пользователей в JSON</p>
+        </div>
+        <div class="header-right">
+            <a href="{% url 'users_list' %}" class="btn-create-user">
+                <i class="fas fa-arrow-left me-2"></i>
+                Назад к пользователям
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert-message alert-{{ message.tags }} fade-in">
+            <i class="alert-icon {% if message.tags == 'success' %}fas fa-check-circle{% elif message.tags == 'error' %}fas fa-exclamation-triangle{% else %}fas fa-info-circle{% endif %}"></i>
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.style.opacity='0'; setTimeout(() => this.parentElement.remove(), 300)">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="glass-card p-5 mb-6">
+        <p class="lead text-muted mb-4">
+            Эта страница позволяет сделать резервную копию всех пользователей в формате JSON.
+        </p>
+        <form method="post" class="mb-4">
+            {% csrf_token %}
+            <button type="submit" class="btn-create-user">
+                <i class="fas fa-download me-2"></i>
+                Скачать бэкап
+            </button>
+        </form>
+
+        {% if backup_data %}
+            <div class="bg-dark text-white rounded-4 p-4" style="max-height: 400px; overflow-y: auto;">
+                <h5 class="mb-3 text-white">Пример данных (JSON)</h5>
+                <pre class="mb-0" style="font-size: 0.9rem; font-family: monospace; line-height: 1.4;">
+{{ backup_data|escape }}
+                </pre>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

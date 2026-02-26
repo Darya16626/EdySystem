@@ -1,0 +1,1147 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="teacher-dashboard" id="theme-root">
+    <!-- Кнопка переключения темы -->
+    <div class="theme-toggle-container">
+        <button class="theme-toggle" id="themeToggle" title="Переключить тему">
+            <i class="fas fa-sun"></i>
+            <i class="fas fa-moon" style="display: none;"></i>
+        </button>
+    </div>
+
+    <button class="requests-btn" type="button" onclick="window.location.href='{% url 'requests_list' %}'">
+        <i class="fas fa-file-alt"></i> Заявки
+    </button>    
+    
+    <!-- Hero Header с данными преподавателя -->
+    <div class="hero-header">
+        <div class="profile-section">
+            <div class="avatar-container">
+                <div class="avatar">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                </div>
+                <div class="status-badge {% if user.is_confirmed and user.status == 'active' %}active{% else %}pending{% endif %}">
+                    {% if user.is_confirmed and user.status == 'active' %}
+                        <i class="fas fa-check"></i>
+                    {% else %}
+                        <i class="fas fa-clock"></i>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="profile-info">
+                <h1 class="full-name">{{ user.first_name }} {{ user.patronymic }} {{ user.last_name }}</h1>
+                <div class="profile-meta">
+                    <span class="meta-item"><i class="fas fa-envelope"></i> {{ user.email }}</span>
+                    {% if user.phone %}
+                        <span class="meta-item"><i class="fas fa-phone"></i> {{ user.phone }}</span>
+                    {% endif %}
+                    <span class="meta-item role">Преподаватель</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статус-бар -->
+        <div class="status-card {% if user.is_confirmed and user.status == 'active' %}status-active{% else %}status-pending{% endif %}">
+            <div class="status-icon">
+                {% if user.is_confirmed and user.status == 'active' %}
+                    <i class="fas fa-check-circle"></i>
+                {% else %}
+                    <i class="fas fa-hourglass-half"></i>
+                {% endif %}
+            </div>
+            <div class="status-content">
+                {% if user.is_confirmed and user.status == 'active' %}
+                    <h3>✅ Доступ активен</h3>
+                    <p>Полный доступ к расписанию и материалам</p>
+                {% else %}
+                    <h3>⏳ Ожидает подтверждения</h3>
+                    <p>Администратор рассмотрит заявку в ближайшее время</p>
+                {% endif %}
+            </div>
+            {% if not user.is_confirmed or user.status != 'active' %}
+                <button class="btn-refresh" onclick="location.reload()">
+                    <i class="fas fa-sync-alt"></i> Обновить
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Календарь и фильтры -->
+    <div class="calendar-section">
+        <div class="section-header">
+            <h2><i class="fas fa-calendar-days"></i> Расписание</h2>
+            <div class="calendar-controls">
+                <button class="btn-control" onclick="changeWeek(-1)">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div class="week-selector">
+                    <span id="current-week">20-26 февраля</span>
+                </div>
+                <button class="btn-control" onclick="changeWeek(1)">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Таблица расписания по дням -->
+        <div class="schedule-table-container">
+            <div class="schedule-table">
+                <div class="table-header">
+                    <div class="day-cell today">Понедельник<br><span>23 фев</span></div>
+                    <div class="day-cell">Вторник<br><span>24 фев</span></div>
+                    <div class="day-cell">Среда<br><span>25 фев</span></div>
+                    <div class="day-cell">Четверг<br><span>26 фев</span></div>
+                    <div class="day-cell">Пятница<br><span>27 фев</span></div>
+                    <div class="day-cell weekend">Суббота<br><span>28 фев</span></div>
+                    <div class="day-cell weekend">Воскресенье<br><span>1 мар</span></div>
+                </div>
+
+                <div class="table-body">
+                    <!-- Понедельник -->
+                    <div class="day-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Пн %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status prepared">Подготовлено</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Вторник -->
+                    <div class="day-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Вт %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card blue" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status active">Активно</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Среда -->
+                    <div class="day-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Ср %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card green" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status completed">Завершено</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Четверг -->
+                    <div class="day-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Чт %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status prepared">Подготовлено</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Пятница -->
+                    <div class="day-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Пт %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card orange" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status upcoming">Скоро</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Суббота -->
+                    <div class="day-column weekend-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Сб %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card weekend" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status upcoming">Скоро</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Воскресенье -->
+                    <div class="day-column weekend-column">
+                        {% for slot in SLOTS %}
+                            <div class="time-slot">{{ slot.0 }}–{{ slot.1 }}</div>
+                            {% with lesson_found=False %}
+                                {% for item in schedule_by_day.Вс %}
+                                    {% if item.start_time == slot.0 %}
+                                        {% with lesson_found=True %}
+                                            <div class="lesson-card weekend" onclick="showLessonDetails({{ item.id }})">
+                                                <div class="lesson-header">
+                                                    <span class="subject">{{ item.discipline.name }}</span>
+                                                    <span class="group">{{ item.group.name }}</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    <span>
+                                                        {% if item.building %}{{ item.building.name }},{% endif %}
+                                                        {% if item.classroom %}А{{ item.classroom.number }}{% endif %}
+                                                    </span>
+                                                    <span class="status upcoming">Скоро</span>
+                                                </div>
+                                            </div>
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not lesson_found %}
+                                    <div class="empty-slot">
+                                        <i class="fas fa-plus"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно деталей урока -->
+    <div class="lesson-modal" id="lessonModal">
+        <div class="modal-overlay" onclick="closeLessonDetails()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalSubject">Математика</h3>
+                <button class="modal-close" onclick="closeLessonDetails()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="lesson-details-grid">
+                    <div class="detail-item">
+                        <span class="label">Группа:</span>
+                        <span class="value" id="modalGroup">10А</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Время:</span>
+                        <span class="value" id="modalTime">08:00–09:30</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Аудитория:</span>
+                        <span class="value" id="modalRoom">Ауд. 205</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Корпус:</span>
+                        <span class="value" id="modalBuilding">Корпус 1</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Статус:</span>
+                        <span class="value status prepared" id="modalStatus">Подготовлено</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Переменные для тем */
+:root {
+    --bg-gradient-light: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    --bg-gradient-dark: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --card-bg-light: rgba(255, 255, 255, 0.9);
+    --card-bg-dark: rgba(30, 41, 59, 0.9);
+    --text-primary-light: #1e293b;
+    --text-primary-dark: #f1f5f9;
+    --text-secondary-light: #64748b;
+    --text-secondary-dark: #94a3b8;
+    --border-light: rgba(255,255,255,0.2);
+    --border-dark: rgba(148, 163, 184, 0.2);
+    --shadow-light: rgba(0,0,0,0.1);
+    --shadow-dark: rgba(0,0,0,0.3);
+    --glass-blur: blur(20px);
+}
+
+[data-theme="dark"] {
+    --bg-gradient-light: var(--bg-gradient-dark);
+    --card-bg-light: var(--card-bg-dark);
+    --text-primary-light: var(--text-primary-dark);
+    --text-primary-dark: var(--text-primary-light);
+    --text-secondary-light: var(--text-secondary-dark);
+    --text-secondary-dark: var(--text-secondary-light);
+    --border-light: var(--border-dark);
+    --border-dark: var(--border-light);
+    --shadow-light: var(--shadow-dark);
+    --shadow-dark: var(--shadow-light);
+    --glass-blur: blur(20px);
+}
+
+.theme-toggle-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.theme-toggle {
+    width: 56px;
+    height: 56px;
+    border: none;
+    border-radius: 50%;
+    background: var(--card-bg-light);
+    color: var(--text-secondary-light);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 8px 25px var(--shadow-light);
+    backdrop-filter: var(--glass-blur);
+    border: 2px solid var(--border-light);
+    transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.1) rotate(10deg);
+    box-shadow: 0 12px 35px var(--shadow-light);
+}
+
+[data-theme="dark"] .theme-toggle i.fa-sun {
+    display: none;
+}
+
+[data-theme="dark"] .theme-toggle i.fa-moon {
+    display: block;
+}
+
+.teacher-dashboard {
+    min-height: 100vh;
+    background: var(--bg-gradient-light);
+    padding: 2rem 0 2rem 2rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+}
+
+.hero-header {
+    max-width: 1400px;
+    margin: 0 auto 3rem;
+    padding: 0 2rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2rem;
+    align-items: start;
+}
+
+.profile-section {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+}
+
+.avatar-container {
+    position: relative;
+}
+
+.avatar {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 3rem;
+    box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s ease;
+}
+
+.status-badge {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    background: #10b981;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    border: 4px solid white;
+}
+
+.status-badge.pending {
+    background: #f59e0b;
+    animation: pulse 2s infinite;
+}
+
+.full-name {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--text-primary-light), #334155);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 0.5rem 0;
+}
+
+.profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary-light);
+    font-weight: 500;
+}
+
+.meta-item.role {
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    padding: 0.5rem 1.5rem;
+    border-radius: 50px;
+    border: 2px solid #3b82f6;
+}
+
+.status-card {
+    background: var(--card-bg-light);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 25px 50px var(--shadow-light);
+    border: 1px solid var(--border-light);
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    min-width: 400px;
+}
+
+.status-active .status-icon i {
+    color: #10b981;
+    font-size: 3rem;
+}
+
+.status-pending .status-icon i {
+    color: #f59e0b;
+    font-size: 3rem;
+}
+
+.status-card h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary-light);
+}
+
+.status-card p {
+    margin: 0;
+    color: var(--text-secondary-light);
+}
+
+.btn-refresh {
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-refresh:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(245, 158, 11, 0.4);
+}
+
+/* Календарь */
+.calendar-section {
+    background: var(--card-bg-light);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 24px;
+    padding: 2.5rem;
+    margin: 0 auto 3rem;
+    max-width: 1400px;
+    border: 1px solid var(--border-light);
+    box-shadow: 0 20px 40px var(--shadow-light);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5rem;
+}
+
+.section-header h2 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text-primary-light);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.btn-control {
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: var(--text-secondary-light);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-control:hover {
+    background: #3b82f6;
+    color: white;
+    transform: scale(1.1);
+}
+
+.week-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: #f8fafc;
+    border-radius: 12px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.week-selector:hover {
+    background: #e2e8f0;
+}
+
+.schedule-table-container {
+    overflow-x: auto;
+}
+
+.schedule-table {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1rem;
+    min-width: 1000px;
+}
+
+.table-header {
+    display: contents;
+}
+
+.day-cell {
+    padding: 1.5rem 1rem;
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    border-radius: 16px;
+    text-align: center;
+    font-weight: 700;
+    color: #475569;
+    border: 2px solid transparent;
+}
+
+.day-cell.today {
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+    color: white;
+    box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+}
+
+.day-cell.weekend {
+    opacity: 0.6;
+}
+
+.day-cell span {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.table-body {
+    display: contents;
+}
+
+.day-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 400px;
+}
+
+.weekend-column .time-slot,
+.weekend-column .lesson-card {
+    opacity: 0.4;
+}
+
+.time-slot {
+    font-size: 0.875rem;
+    color: var(--text-secondary-light);
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    background: #f1f5f9;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.lesson-card {
+    background: var(--card-bg-light);
+    border-radius: 16px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    box-shadow: 0 4px 12px var(--shadow-light);
+    backdrop-filter: var(--glass-blur);
+}
+
+.lesson-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px var(--shadow-light);
+    border-color: #3b82f6;
+}
+
+.lesson-card.blue { border-left: 4px solid #3b82f6; }
+.lesson-card.green { border-left: 4px solid #10b981; }
+.lesson-card.orange { border-left: 4px solid #f59e0b; }
+
+.lesson-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.subject {
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: var(--text-primary-light);
+}
+
+.group {
+    background: #e2e8f0;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.lesson-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    color: var(--text-secondary-light);
+}
+
+.status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.status.prepared { background: #ecfdf5; color: #059669; }
+.status.active { background: #eff6ff; color: #2563eb; }
+.status.completed { background: #f5f5f5; color: #6b7280; }
+.status.upcoming { background: #fef3c7; color: #d97706; }
+
+.empty-slot {
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary-light);
+    font-size: 1.5rem;
+}
+
+/* Модальное окно */
+.lesson-modal {
+    display: none;
+}
+
+.lesson-modal.active {
+    display: block;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+}
+
+.modal-content {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--card-bg-light);
+    border-radius: 24px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 50px 100px var(--shadow-light);
+    z-index: 1001;
+    animation: modalSlideIn 0.3s ease;
+    border: 1px solid var(--border-light);
+    backdrop-filter: var(--glass-blur);
+}
+
+.modal-header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-primary-light);
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--text-secondary-light);
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.modal-close:hover {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.modal-body {
+    padding: 2rem 2.5rem 2.5rem;
+}
+
+.lesson-details-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.detail-item .label {
+    color: var(--text-secondary-light);
+    font-weight: 500;
+}
+
+.detail-item .value {
+    font-weight: 600;
+    color: var(--text-primary-light);
+}
+
+/* Pending состояние */
+.pending-content {
+    max-width: 800px;
+    margin: 3rem auto;
+    padding: 0 2rem;
+}
+
+.pending-card {
+    background: var(--card-bg-light);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 32px;
+    padding: 4rem 3rem;
+    text-align: center;
+    box-shadow: 0 40px 80px var(--shadow-light);
+    border: 1px solid var(--border-light);
+}
+
+.pending-icon {
+    color: var(--text-secondary-light);
+    margin-bottom: 2rem;
+}
+
+.pending-card h2 {
+    color: var(--text-primary-light);
+    font-size: 2rem;
+    margin-bottom: 1rem;
+}
+
+.pending-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+}
+
+.info-card {
+    background: #f8fafc;
+    padding: 2rem;
+    border-radius: 20px;
+    text-align: left;
+}
+
+.info-card h6 {
+    margin: 0 0 1.5rem 0;
+    color: #475569;
+    font-weight: 600;
+}
+
+.info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.info-list div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-secondary-light);
+}
+
+.status-display {
+    text-align: center;
+}
+
+.status-badge.pending {
+    display: inline-flex;
+    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+    color: white;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+}
+
+.auto-refresh {
+    margin-top: 1rem;
+    color: var(--text-secondary-light);
+    font-size: 0.875rem;
+}
+
+/* Кнопка заявок */
+.requests-btn {
+    margin: 0 0 1.5rem 2rem;
+    background: linear-gradient(135deg,#6366f1,#3b82f6);
+    color: #fff;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    padding: 0.85rem 2rem 0.85rem 1.3rem;
+    font-size: 1.1rem;
+    transition: all .2s;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    box-shadow: 0 5px 24px rgba(59,130,246,.10);
+    position: relative;
+    z-index: 21;
+}
+
+.requests-btn:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 8px 22px rgba(99,102,241,.18);
+    transform: translateY(-2px) scale(1.03);
+}
+
+/* Анимации */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -60%) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+/* Адаптивность */
+@media (max-width: 1024px) {
+    .hero-header {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .profile-section {
+        justify-content: center;
+    }
+
+    .status-card {
+        min-width: auto;
+        justify-content: center;
+    }
+
+    .schedule-table {
+        min-width: 900px;
+    }
+}
+
+@media (max-width: 768px) {
+    .teacher-dashboard {
+        padding: 1rem 0;
+    }
+
+    .pending-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .calendar-controls {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+    }
+
+    .week-selector {
+        justify-content: center;
+    }
+
+    .schedule-table {
+        min-width: 800px;
+    }
+
+    .theme-toggle-container {
+        top: 15px;
+        right: 15px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const root = document.getElementById('theme-root');
+    const themeToggle = document.getElementById('themeToggle');
+    
+    // Проверяем сохраненную тему или определяем по системе
+    const savedTheme = localStorage.getItem('teacherTheme') || 
+                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    
+    root.setAttribute('data-theme', savedTheme);
+    
+    // Обработчик переключения темы
+    themeToggle.addEventListener('click', function() {
+        const currentTheme = root.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        root.setAttribute('data-theme', newTheme);
+        localStorage.setItem('teacherTheme', newTheme);
+        
+        // Анимация иконки
+        const sunIcon = themeToggle.querySelector('.fa-sun');
+        const moonIcon = themeToggle.querySelector('.fa-moon');
+        
+        if (newTheme === 'dark') {
+            sunIcon.style.display = 'none';
+            moonIcon.style.display = 'block';
+        } else {
+            sunIcon.style.display = 'block';
+            moonIcon.style.display = 'none';
+        }
+    });
+    
+    // Устанавливаем правильную иконку при загрузке
+    const currentThemeIcon = root.getAttribute('data-theme') === 'dark';
+    const sunIcon = themeToggle.querySelector('.fa-sun');
+    const moonIcon = themeToggle.querySelector('.fa-moon');
+    
+    if (currentThemeIcon) {
+        sunIcon.style.display = 'none';
+        moonIcon.style.display = 'block';
+    }
+
+    // Автообновление для неактивных пользователей
+    {% if not user.is_confirmed or user.status != 'active' %}
+    setInterval(function() {
+        location.reload();
+    }, 30000);
+    {% endif %}
+
+    // Функции календаря
+    window.changeWeek = function(direction) {
+        console.log('Change week:', direction);
+    };
+
+    // Детали урока
+    window.showLessonDetails = function(id) {
+        document.getElementById('lessonModal').classList.add('active');
+    };
+
+    window.closeLessonDetails = function() {
+        document.getElementById('lessonModal').classList.remove('active');
+    };
+
+    // Закрытие модалки по ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeLessonDetails();
+        }
+    });
+});
+</script>
+
+{% endblock %}

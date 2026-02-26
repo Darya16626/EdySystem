@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Удалить корпус{% endblock %}
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <div class="delete-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h1>Удалить корпус</h1>
+        
+        <div class="delete-warning">
+            <h3><i class="fas fa-exclamation-circle me-2"></i>Подтверждение удаления</h3>
+            <p class="mb-4">Вы уверены, что хотите удалить корпус:</p>
+            
+            <div class="building-info">
+                <div class="building-name">{{ building.name }}</div>
+                <div class="building-address">{{ building.address|default:"—" }}</div>
+                {% if building.classrooms_count %}
+                    <div class="building-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        В корпусе <strong>{{ building.classrooms_count }}</strong> активных аудиторий
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <form method="post" class="delete-form">
+            {% csrf_token %}
+            <div class="delete-actions">
+                <button type="submit" class="btn btn-danger btn-lg flex-grow-1">
+                    <i class="fas fa-trash me-2"></i>Да, удалить
+                </button>
+                <a href="{% url 'buildings_list' %}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-times me-2"></i>Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.delete-container { max-width: 600px; margin: 0 auto; padding: 2rem 1rem; display: grid; place-items: center; min-height: 60vh; }
+.delete-card { 
+    background: rgba(255,255,255,0.15); backdrop-filter: blur(20px); 
+    border-radius: 28px; border: 1px solid rgba(255,255,255,0.2); 
+    padding: 4rem 3rem; text-align: center; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+.delete-icon { width: 120px; height: 120px; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem; font-size: 4rem; color: #dc2626; }
+.delete-card h1 { font-size: 2.2rem; font-weight: 700; color: #dc2626; margin-bottom: 1rem; }
+.delete-warning h3 { color: #d97706; font-size: 1.4rem; margin-bottom: 1rem; }
+.building-info { background: rgba(255,255,255,0.3); border-radius: 20px; padding: 2rem; margin: 2rem 0; }
+.building-name { font-size: 1.8rem; font-weight: 700; color: #1f2937; margin-bottom: 0.5rem; }
+.building-address { color: #6b7280; font-size: 1.1rem; margin-bottom: 1rem; }
+.building-warning { color: #dc2626; font-weight: 500; background: rgba(254,226,226,0.5); padding: 1rem; border-radius: 12px; margin-top: 1rem; }
+.delete-form { margin-top: 3rem; }
+.delete-actions { display: flex; gap: 1.5rem; }
+.btn { padding: 1.25rem 2rem; border-radius: 20px; font-size: 1.1rem; font-weight: 600; border: none; cursor: pointer; transition: all 0.3s ease; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; box-shadow: 0 10px 25px rgba(220,38,38,0.4); flex: 2; }
+.btn-secondary { background: rgba(107,114,128,0.2); color: #374151; box-shadow: 0 5px 15px rgba(107,114,128,0.2); flex: 1; }
+.btn:hover { transform: translateY(-3px); box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+@media (max-width: 768px) {
+    .delete-actions { flex-direction: column; }
+    .delete-card { padding: 2.5rem 2rem; }
+}
+</style>
+{% endblock %}

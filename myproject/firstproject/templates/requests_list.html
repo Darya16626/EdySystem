@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки{% endblock %}
+
+{% block content %}
+<div class="tg-container">
+    <div class="tg-header">
+        <h2>Заявки</h2>
+        {% if user.role == 'employee' or user.role == 'teacher' %}
+            <a href="{% url 'request_create' %}" class="tg-btn-primary">
+                <i class="fas fa-plus"></i>
+            </a>
+        {% endif %}
+    </div>
+
+    {% if requests %}
+        <div class="tg-chats">
+            {% for req in requests %}
+                <div class="tg-chat {% if req.status == 'approved' %}tg-approved{% elif req.status == 'rejected' %}tg-rejected{% endif %}">
+                    <div class="tg-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="tg-info">
+                        <div class="tg-name">
+                            {% if req.sender == user %}
+                                → {{ req.recipient.full_name }}
+                            {% else %}
+                                ← {{ req.sender.full_name }}
+                            {% endif %}
+                        </div>
+                        <div class="tg-message">
+                            <span class="tg-type">{{ req.get_request_type_display }}</span>
+                            {% if req.description %}
+                                — {{ req.description|truncatechars:60 }}
+                            {% endif %}
+                        </div>
+                        <div class="tg-meta">
+                            <span class="tg-time">{{ req.created_at|date:"H:i" }}</span>
+                            <span class="tg-status">{{ req.get_status_display }}</span>
+                        </div>
+                    </div>
+                    <div class="tg-actions">
+                        {% if req.sender == user and req.status == 'pending' %}
+                            <a href="{% url 'request_edit' req.pk %}" class="tg-btn tg-btn-outline">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'request_delete' req.pk %}" class="tg-btn tg-btn-danger">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>
+                        {% elif req.recipient == user and req.status == 'pending' %}
+                            <a href="{% url 'request_approve' req.pk %}" class="tg-btn tg-btn-success">
+                                <i class="fas fa-check"></i>
+                            </a>
+                            <a href="{% url 'request_reject' req.pk %}" class="tg-btn tg-btn-danger">
+                                <i class="fas fa-times"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="tg-empty">
+            <i class="fas fa-inbox"></i>
+            <p>Заявок пока нет</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .tg-container {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .tg-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #d0d0d0;
+    }
+
+    .tg-header h2 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #000;
+    }
+
+    .tg-btn-primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #0088cc;
+        color: #fff;
+        text-decoration: none;
+        font-size: 16px;
+    }
+
+    .tg-chats {
+        margin-top: 12px;
+    }
+
+    .tg-chat {
+        display: flex;
+        align-items: center;
+        padding: 12px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .tg-chat:hover {
+        background: #f2f2f2;
+    }
+
+    .tg-approved {
+        border-left: 4px solid #4caf50;
+    }
+
+    .tg-rejected {
+        border-left: 4px solid #f44336;
+    }
+
+    .tg-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #e0e0e0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #666;
+        margin-right: 12px;
+    }
+
+    .tg-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .tg-name {
+        font-weight: 600;
+        font-size: 15px;
+        color: #000;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tg-message {
+        font-size: 14px;
+        color: #666;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tg-type {
+        font-weight: 600;
+    }
+
+    .tg-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #999;
+    }
+
+    .tg-time {
+        font-weight: 500;
+    }
+
+    .tg-status {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #e0e0e0;
+        font-weight: 500;
+    }
+
+    .tg-approved .tg-status {
+        background: #e8f5e9;
+        color: #4caf50;
+    }
+
+    .tg-rejected .tg-status {
+        background: #ffebee;
+        color: #f44336;
+    }
+
+    .tg-actions {
+        display: flex;
+        gap: 6px;
+    }
+
+    .tg-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: none;
+        background: #f2f2f2;
+        color: #666;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.2s, color 0.2s;
+    }
+
+    .tg-btn:hover {
+        background: #e0e0e0;
+    }
+
+    .tg-btn-outline {
+        background: transparent;
+        border: 1px solid #d0d0d0;
+    }
+
+    .tg-btn-success {
+        background: #e8f5e9;
+        color: #4caf50;
+    }
+
+    .tg-btn-danger {
+        background: #ffebee;
+        color: #f44336;
+    }
+
+    .tg-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        color: #999;
+        font-size: 14px;
+    }
+
+    .tg-empty i {
+        font-size: 36px;
+        margin-bottom: 8px;
+    }
+</style>
+{% endblock %}
+

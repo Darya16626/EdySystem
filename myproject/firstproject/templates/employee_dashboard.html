@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Главная страница сотрудника{% endblock %}
+
+{% block content %}
+<div class="employee-dashboard">
+    <!-- Кнопка переключения темы -->
+    <div class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i id="theme-icon" class="theme-icon fas fa-sun"></i>
+    </div>
+
+    <div class="hero-header">
+        <h1>Добро пожаловать на страницу сотрудника</h1>
+        <h2>{{ user.first_name }} {{ user.patronymic }} {{ user.last_name }}</h2>
+    </div>
+
+    <div class="quick-actions">
+        <h3>Быстрые действия</h3>
+        <div class="actions-grid">
+            <!-- Без namespace -->
+            <a href="{% url 'form_schedule' %}" class="action-btn primary">Формирование расписания</a>
+            <a href="{% url 'requests_list' %}" class="action-btn secondary">
+                <i class="fas fa-file-alt"></i> 
+                <span>Подача заявки</span>
+            </a>            
+        </div>
+    </div>
+
+    <div class="info-section">
+        <h4>Информация</h4>
+        <p>На этой странице сотрудника в будущем будут отображаться ваши заявки, связанные с расписанием и взаимодействием с преподавателями.</p>
+    </div>
+</div>
+
+<style>
+:root {
+    --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    --glass-bg: rgba(255, 255, 255, 0.9);
+    --text-primary: #1e293b;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --shadow-light: 0 10px 25px rgba(0,0,0,0.08);
+    --shadow-hover: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+[data-theme="dark"] {
+    --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --glass-bg: rgba(30, 41, 59, 0.9);
+    --text-primary: #f8fafc;
+    --text-secondary: #e2e8f0;
+    --text-muted: #cbd5e1;
+    --shadow-light: 0 10px 25px rgba(0,0,0,0.3);
+    --shadow-hover: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+.employee-dashboard {
+    min-height: 100vh;
+    background: var(--bg-gradient);
+    padding: 2rem 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+/* Кнопка переключения темы как на странице авторизации */
+.theme-toggle {
+    position: fixed;
+    top: 1.5rem;
+    right: 2rem;
+    background: var(--glass-bg);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-light);
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.05);
+    box-shadow: var(--shadow-hover);
+}
+
+.theme-icon {
+    font-size: 1.2rem;
+    transition: all 0.3s ease;
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .theme-icon {
+    color: #fbbf24;
+}
+
+.hero-header {
+    max-width: 1400px;
+    margin: 0 auto 3rem;
+    padding: 0 2rem;
+    text-align: center;
+}
+
+.hero-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.hero-header h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.quick-actions {
+    max-width: 1400px;
+    margin: 0 auto 2rem;
+    padding: 0 2rem;
+}
+
+.quick-actions h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+}
+
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
+    border: none;
+    font-weight: 600;
+    text-decoration: none;
+    color: white;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-light);
+}
+
+.action-btn.primary {
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+}
+
+.action-btn.secondary {
+    background: linear-gradient(135deg, #6b7280, #9ca3af);
+}
+
+.action-btn.success {
+    background: linear-gradient(135deg, #10b981, #34d399);
+}
+
+.action-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+}
+
+.info-section {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    background: var(--glass-bg);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-light);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.info-section h4 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.info-section p {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Инициализация темы из localStorage
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+});
+
+function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+    updateThemeIcon(newTheme);
+}
+
+function updateThemeIcon(theme) {
+    const icon = document.getElementById('theme-icon');
+    if (theme === 'dark') {
+        icon.className = 'theme-icon fas fa-sun';
+    } else {
+        icon.className = 'theme-icon fas fa-moon';
+    }
+}
+</script>
+{% endblock %}

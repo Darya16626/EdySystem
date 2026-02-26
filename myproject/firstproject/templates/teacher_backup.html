@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Резервная копия преподавателей{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header glass-card shadow-xl rounded-4 overflow-hidden mb-5">
+        <div class="row g-4 align-items-center p-5">
+            <div class="col-md-8">
+                <h1 class="h2 fw-bold mb-0 lh-sm">
+                    <i class="fas fa-download icon-xl text-primary me-3 opacity-80"></i>
+                    Резервная копия преподавателей
+                </h1>
+                <p class="text-muted mb-0 mt-2">Экспорт всех преподавателей в JSON</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'teachers_list' %}" class="btn btn-secondary btn-lg px-5 py-3 rounded-4 shadow-lg">
+                    <i class="fas fa-arrow-left me-3"></i><span class="fw-semibold fs-6">Назад к преподавателям</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert-card alert-{{ message.tags }} animate-in">
+                <i class="fas fa-check-circle me-2"></i>{{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="glass-card shadow-xl rounded-4 p-5 mb-6">
+        <p class="lead text-muted mb-4">
+            Эта страница позволяет сделать резервную копию всех преподавателей в формате JSON.
+        </p>
+        <form method="post" class="mb-4">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-4 shadow-lg">
+                <i class="fas fa-download me-3"></i><span class="fw-semibold fs-6">Скачать бэкап</span>
+            </button>
+        </form>
+
+        {% if backup_data %}
+            <div class="bg-dark text-white rounded-4 p-4" style="max-height: 400px; overflow-y: auto;">
+                <h5 class="mb-3 text-white">Пример данных (JSON)</h5>
+                <pre class="mb-0" style="font-size: 0.9rem; font-family: monospace; line-height: 1.4;">
+{{ backup_data|escape }}
+                </pre>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

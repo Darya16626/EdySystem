@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="tg-form-container">
+    <h2>{{ title }}</h2>
+
+    <form method="post" class="tg-form">
+        {% csrf_token %}
+
+        <div class="tg-form-group">
+            <label>{{ form.request_type.label }}</label>
+            {{ form.request_type }}
+        </div>
+
+        <div class="tg-form-group">
+            <label>{{ form.description.label }}</label>
+            {{ form.description }}
+        </div>
+
+        <div class="tg-form-group">
+            <label>{{ form.recipient.label }}</label>
+            {{ form.recipient }}
+        </div>
+
+        <div class="tg-form-actions">
+            <button type="submit" class="tg-btn-primary">Сохранить</button>
+            <a href="{% url 'requests_list' %}" class="tg-btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .tg-form-container {
+        max-width: 500px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .tg-form-container h2 {
+        margin: 0 0 16px 0;
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #000;
+    }
+
+    .tg-form-group {
+        margin-bottom: 16px;
+    }
+
+    .tg-form-group label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+    }
+
+    .tg-form-group select,
+    .tg-form-group textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d0d0d0;
+        border-radius: 8px;
+        font-size: 14px;
+        background: #fff;
+    }
+
+    .tg-form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .tg-form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .tg-btn-primary {
+        flex: 1;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: none;
+        background: #0088cc;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .tg-btn-secondary {
+        flex: 1;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid #d0d0d0;
+        background: #fff;
+        color: #333;
+        font-size: 14px;
+        text-align: center;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}

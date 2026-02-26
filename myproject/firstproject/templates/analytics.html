@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Аналитика системы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --shadow: 0 20px 25px -5px rgba(0, 0,0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: rgba(30, 41, 59, 0.85);
+            --card-border: rgba(51, 65, 85, 0.5);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --shadow: 0 20px 25px -5px rgba(0, 0,0, 0.4);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        /* Кнопка переключения темы как на странице авторизации */
+        .theme-toggle {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .theme-icon {
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] .theme-toggle {
+            color: #fbbf24;
+        }
+
+        table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme="dark"] table tbody tr:hover {
+            background-color: rgba(71, 85, 105, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen transition-all duration-300">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header с переключателем темы -->
+        <div class="text-center mb-12 relative">
+            <h1 class="text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
+                🚀 Аналитика системы
+            </h1>
+            <p class="text-xl" style="color: var(--text-secondary);">Полная статистика и аналитика UtopiaGrid</p>
+            
+            <!-- Кнопка переключения темы в стиле страницы авторизации -->
+            <div class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+                <i id="theme-icon" class="theme-icon fas fa-sun"></i>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-12">
+            <div class="glass-card rounded-2xl p-8 text-center hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-2">👥</div>
+                <h3 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">Пользователи</h3>
+                <p class="text-3xl font-black text-blue-600">{{ total_users }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 text-center hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-2">📚</div>
+                <h3 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">Дисциплины</h3>
+                <p class="text-3xl font-black text-purple-600">{{ total_disciplines }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 text-center hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-2">👥</div>
+                <h3 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">Группы</h3>
+                <p class="text-3xl font-black text-green-600">{{ total_groups }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 text-center hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-2">🏢</div>
+                <h3 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">Корпуса</h3>
+                <p class="text-3xl font-black text-orange-600">{{ total_buildings }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 text-center hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-2">📖</div>
+                <h3 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">Аудитории</h3>
+                <p class="text-3xl font-black text-pink-600">{{ total_classrooms }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            <!-- Charts Section -->
+            <div class="glass-card rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-6" style="color: var(--text-primary);">📈 Графики</h2>
+                <canvas id="teacherChart" height="200"></canvas>
+            </div>
+
+            <!-- Actions Section -->
+            <div class="glass-card rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-6" style="color: var(--text-primary);">📊 Недавние действия</h2>
+                <canvas id="actionsChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Tables Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Teacher Loads -->
+            <div class="glass-card rounded-3xl p-8">
+                <h3 class="text-2xl font-bold mb-4" style="color: var(--text-primary);">👨‍🏫 Нагрузка преподавателей</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs uppercase rounded-t-lg" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white;">
+                            <tr>
+                                <th class="px-6 py-4">Преподаватель</th>
+                                <th class="px-6 py-4 text-right">Часы/неделя</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for teacher in teacher_loads %}
+                            <tr class="border-b hover:bg-gray-50/50 transition-colors">
+                                <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ teacher.teacher__first_name }} {{ teacher.teacher__last_name }}</td>
+                                <td class="px-6 py-4 text-right font-bold text-blue-600">{{ teacher.total_hours|default:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="px-6 py-8 text-center" style="color: var(--text-secondary);">Нет данных</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Classroom Usage -->
+            <div class="glass-card rounded-3xl p-8">
+                <h3 class="text-2xl font-bold mb-4" style="color: var(--text-primary);">🏫 Популярные аудитории</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs uppercase rounded-t-lg" style="background: linear-gradient(135deg, #10b981, #34d399); color: white;">
+                            <tr>
+                                <th class="px-6 py-4">Аудитория</th>
+                                <th class="px-6 py-4 text-right">Занятости</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usage in classroom_usage %}
+                            <tr class="border-b hover:bg-gray-50/50 transition-colors">
+                                <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ usage.classroom__building__name }} {{ usage.classroom__number }}</td>
+                                <td class="px-6 py-4 text-right font-bold text-green-600">{{ usage.count }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="px-6 py-8 text-center" style="color: var(--text-secondary);">Нет данных</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Button -->
+        <div class="text-center mt-12">
+            <a href="{% url 'analytics_export_pdf' %}" 
+               class="inline-flex items-center px-12 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-xl rounded-2xl shadow-2xl hover:from-purple-700 hover:to-blue-700 hover:shadow-3xl transition-all duration-300 transform hover:-translate-y-1">
+                📄 Скачать PDF отчет
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация темы
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            if (theme === 'dark') {
+                icon.className = 'theme-icon fas fa-sun';
+            } else {
+                icon.className = 'theme-icon fas fa-moon';
+            }
+        }
+
+        // JavaScript для диаграмм (без изменений)
+        const teacherLabels = {{ teacher_chart_labels|safe }};
+        const teacherData = {{ teacher_chart_data|safe }};
+
+        // Teacher Load Chart
+        const teacherCtx = document.getElementById('teacherChart').getContext('2d');
+        new Chart(teacherCtx, {
+            type: 'bar',
+            data: {
+                labels: teacherLabels,
+                datasets: [{
+                    label: 'Часы/неделя',
+                    data: teacherData,
+                    backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Recent Actions Chart
+        const actionsLabels = {{ actions_chart_labels|safe }};
+        const actionsData = {{ actions_chart_data|safe }};
+        
+        const actionsCtx = document.getElementById('actionsChart').getContext('2d');
+        new Chart(actionsCtx, {
+            type: 'line',
+            data: {
+                labels: actionsLabels,
+                datasets: [{
+                    label: 'Действия',
+                    data: actionsData,
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+</body>
+</html>

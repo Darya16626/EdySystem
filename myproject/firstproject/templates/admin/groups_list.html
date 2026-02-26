@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Управление группами{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="dashboard-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h1 style="margin: 0;"><i class="fas fa-users-class" style="margin-right: 0.5rem;"></i>Учебные группы</h1>
+            <div style="display: flex; gap: 0.75rem;">
+                <a href="{% url 'group_create' %}" style="padding: 0.75rem 1.5rem; background: var(--primary-color); color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500;">
+                    <i class="fas fa-plus" style="margin-right: 0.5rem;"></i>Добавить группу
+                </a>
+                <!-- API кнопка -->
+                <a href="{% url 'api_groups_list' %}" style="padding: 0.75rem 1.5rem; background: #10b981; color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500;">
+                    <i class="fas fa-plug" style="margin-right: 0.5rem;"></i>API групп
+                </a>
+                <!-- КНОПКА БЭКАПА ГРУПП -->
+                <a href="{% url 'group_backup' %}" style="padding: 0.75rem 1.5rem; background: #6366f1; color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500;">
+                    <i class="fas fa-download" style="margin-right: 0.5rem;"></i>Резервная копия
+                </a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == 'success' %}
+                    <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; align-items: center;">
+                        <i class="fas fa-check-circle" style="margin-right: 0.5rem; color: var(--success-color);"></i>{{ message }}
+                    </div>
+                {% elif message.tags == 'error' %}
+                    <div style="padding: 1rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; align-items: center;">
+                        <i class="fas fa-times-circle" style="margin-right: 0.5rem; color: var(--error-color);"></i>{{ message }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Фильтры -->
+        <div style="background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(20px); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;">
+            <form method="GET" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end;">
+                <div style="flex: 1; min-width: 200px;">
+                    <input type="text" name="search" style="width: 100%; padding: 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md);" placeholder="Поиск по названию..." value="{{ search }}">
+                </div>
+                <div style="min-width: 150px;">
+                    <select name="course" style="width: 100%; padding: 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md);">
+                        <option value="">Все курсы</option>
+                        <option value="1" {% if course == '1' %}selected{% endif %}>1-й курс</option>
+                        <option value="2" {% if course == '2' %}selected{% endif %}>2-й курс</option>
+                        <option value="3" {% if course == '3' %}selected{% endif %}>3-й курс</option>
+                        <option value="4" {% if course == '4' %}selected{% endif %}>4-й курс</option>
+                    </select>
+                </div>
+                <div style="min-width: 150px;">
+                    <select name="is_active" style="width: 100%; padding: 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md);">
+                        <option value="">Все статусы</option>
+                        <option value="1" {% if is_active == '1' %}selected{% endif %}>Активные</option>
+                        <option value="0" {% if is_active == '0' %}selected{% endif %}>Неактивные</option>
+                    </select>
+                </div>
+                <button type="submit" style="padding: 0.75rem 2rem; background: var(--primary-color); color: white; border: none; border-radius: var(--radius-md); font-weight: 500;">
+                    <i class="fas fa-search"></i> Фильтровать
+                </button>
+            </form>
+        </div>
+
+        <!-- Статистика -->
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="flex: 1; background: rgba(59, 130, 246, 0.2); padding: 1.5rem; border-radius: var(--radius-md); text-align: center;">
+                <h3 style="font-size: 2rem;">{{ groups_count }}</h3>
+                <p>Всего групп</p>
+            </div>
+            <div style="flex: 1; background: rgba(16, 185, 129, 0.2); padding: 1.5rem; border-radius: var(--radius-md); text-align: center;">
+                <h3 style="font-size: 2rem;">{{ groups|length }}</h3>
+                <p>В списке</p>
+            </div>
+        </div>
+
+        <!-- Таблица -->
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; background: rgba(255, 255, 255, 0.25); border-radius: var(--radius-lg); overflow: hidden;">
+                <thead style="background: var(--bg-secondary);">
+                    <tr>
+                        <th style="padding: 1rem; text-align: left;">Группа</th>
+                        <th style="padding: 1rem; text-align: center;">Курс</th>
+                        <th style="padding: 1rem; text-align: center;">Семестр</th>
+                        <th style="padding: 1rem; text-align: center;">Студентов</th>
+                        <th style="padding: 1rem; text-align: center;">Статус</th>
+                        <th style="padding: 1rem; text-align: center;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in groups %}
+                    <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                        <td style="padding: 1rem;"><strong>{{ group.name }}</strong></td>
+                        <td style="padding: 1rem; text-align: center;">{{ group.get_course_display }}</td>
+                        <td style="padding: 1rem; text-align: center;">{{ group.get_semester_display }}</td>
+                        <td style="padding: 1rem; text-align: center;">{{ group.students_count }}</td>
+                        <td style="padding: 1rem; text-align: center;">
+                            {% if group.is_active %}
+                                <span style="padding: 0.25rem 0.75rem; background: rgba(16, 185, 129, 0.2); border-radius: 20px; color: var(--success-color);">Активна</span>
+                            {% else %}
+                                <span style="padding: 0.25rem 0.75rem; background: rgba(148, 163, 184, 0.3); border-radius: 20px; color: var(--text-muted);">Неактивна</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <div style="display: flex; gap: 0.25rem; justify-content: center;">
+                                <a href="{% url 'group_edit' group.pk %}" style="padding: 0.5rem; border: 1px solid var(--primary-color); color: var(--primary-color); border-radius: var(--radius-sm);" title="Редактировать">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'group_toggle' group.pk %}" style="padding: 0.5rem; border: 1px solid {% if group.is_active %}var(--warning-color){% else %}var(--success-color){% endif %}; color: {% if group.is_active %}var(--warning-color){% else %}var(--success-color){% endif %}; border-radius: var(--radius-sm);" title="{% if group.is_active %}Деактивировать{% else %}Активировать{% endif %}">
+                                    <i class="fas fa-toggle-{% if group.is_active %}on{% else %}off{% endif %}"></i>
+                                </a>
+                                <a href="{% url 'group_delete' group.pk %}" style="padding: 0.5rem; border: 1px solid var(--error-color); color: var(--error-color); border-radius: var(--radius-sm);" onclick="return confirm('Удалить группу {{ group.name }}?')" title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                            <i class="fas fa-users-class" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <p>Группы не найдены</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

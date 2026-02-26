@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Удалить заявку{% endblock %}
+
+{% block content %}
+<div class="tg-confirm-container">
+    <h2>Удалить заявку</h2>
+
+    <p>Вы уверены, что хотите удалить заявку:</p>
+    <ul class="tg-confirm-list">
+        <li><strong>Тип:</strong> {{ request_obj.get_request_type_display }}</li>
+        <li><strong>Отправитель:</strong> {{ request_obj.sender.full_name }}</li>
+        <li><strong>Получатель:</strong> {{ request_obj.recipient.full_name }}</li>
+    </ul>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="tg-confirm-actions">
+            <button type="submit" class="tg-btn-danger">Удалить</button>
+            <a href="{% url 'requests_list' %}" class="tg-btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .tg-confirm-container {
+        max-width: 400px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .tg-confirm-container h2 {
+        margin: 0 0 12px 0;
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #000;
+    }
+
+    .tg-confirm-list {
+        margin: 12px 0;
+        padding-left: 20px;
+        font-size: 14px;
+        color: #555;
+    }
+
+    .tg-confirm-list li {
+        margin-bottom: 6px;
+    }
+
+    .tg-confirm-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .tg-btn-danger {
+        flex: 1;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: none;
+        background: #f44336;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .tg-btn-secondary {
+        flex: 1;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid #d0d0d0;
+        background: #fff;
+        color: #333;
+        font-size: 14px;
+        text-align: center;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}

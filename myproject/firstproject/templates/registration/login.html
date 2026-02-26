@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    <div class="glass-card">
+        <h2><i class="fas fa-sign-in-alt"></i> Авторизация</h2>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <i class="fas fa-{{ message.tags|add:'-circle' }}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="post"> 
+            {% csrf_token %}
+            <div class="form-group">
+                <label><i class="fas fa-user"></i> Логин</label>
+                {{ form.username }}
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-lock"></i> Пароль</label>
+                {{ form.password }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-arrow-right"></i> Войти
+            </button>
+        </form>
+        
+        <p style="text-align: center; margin-top: 1.5rem;">
+            <a href="{% url 'register' %}" class="link">
+                <i class="fas fa-user-plus"></i> Нет аккаунта? Регистрация
+            </a>
+        </p>
+        <p style="text-align: center; margin-top: 1rem;">
+            <a href="{% url 'password_reset_start' %}" class="link">
+                <i class="fas fa-key"></i> Забыли пароль? Восстановить
+            </a>
+        </p>
+    </div>
+</div>
+{% endblock %}

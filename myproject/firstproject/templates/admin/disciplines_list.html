@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Управление дисциплинами{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="dashboard-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h1 style="margin: 0;"><i class="fas fa-book" style="margin-right: 0.5rem;"></i>Дисциплины</h1>
+            <div style="display: flex; gap: 0.75rem;">
+                <a href="{% url 'discipline_create' %}" style="padding: 0.75rem 1.5rem; background: var(--primary-color); color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500; transition: all 0.3s ease;">
+                    <i class="fas fa-plus" style="margin-right: 0.5rem;"></i>Добавить дисциплину
+                </a>
+                <!-- API кнопка -->
+                <a href="{% url 'api_disciplines_list' %}" style="padding: 0.75rem 1.5rem; background: #10b981; color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500; transition: all 0.3s ease;">
+                    <i class="fas fa-plug" style="margin-right: 0.5rem;"></i>API дисциплин
+                </a>
+                <!-- КНОПКА БЭКАПА -->
+                <a href="{% url 'discipline_backup' %}" style="padding: 0.75rem 1.5rem; background: #6366f1; color: white; text-decoration: none; border-radius: var(--radius-md); font-weight: 500; transition: all 0.3s ease;">
+                    <i class="fas fa-download" style="margin-right: 0.5rem;"></i>Резервная копия
+                </a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == 'success' %}
+                    <div style="padding: 1rem 1.25rem; background: rgba(16, 185, 129, 0.1); color: var(--success-color); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; font-weight: 500; display: flex; align-items: center; gap: 0.75rem;">
+                        <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
+                        {{ message }}
+                    </div>
+                {% elif message.tags == 'error' %}
+                    <div style="padding: 1rem 1.25rem; background: rgba(239, 68, 68, 0.1); color: var(--error-color); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; font-weight: 500; display: flex; align-items: center; gap: 0.75rem;">
+                        <i class="fas fa-times-circle" style="margin-right: 0.5rem;"></i>
+                        {{ message }}
+                    </div>
+                {% elif message.tags == 'warning' %}
+                    <div style="padding: 1rem 1.25rem; background: rgba(245, 158, 11, 0.1); color: var(--warning-color); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; font-weight: 500; display: flex; align-items: center; gap: 0.75rem;">
+                        <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
+                        {{ message }}
+                    </div>
+                {% else %}
+                    <div style="padding: 1rem 1.25rem; background: rgba(59, 130, 246, 0.1); color: var(--primary-color); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: var(--radius-md); margin-bottom: 1.5rem; font-weight: 500;">
+                        {{ message }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        <!-- Фильтры -->
+        <div style="background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(20px); border-radius: var(--radius-lg); border: 1px solid rgba(255, 255, 255, 0.18); padding: 1.5rem; margin-bottom: 1.5rem;">
+            <form method="GET" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end;">
+                <div style="flex: 1; min-width: 200px;">
+                    <input type="text" name="search" style="width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; background: rgba(255, 255, 255, 0.8); color: var(--text-primary);" placeholder="Поиск по названию..." value="{{ search }}">
+                </div>
+                <div style="min-width: 150px;">
+                    <select name="semester" style="width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; background: rgba(255, 255, 255, 0.8); color: var(--text-primary);">
+                        <option value="">Все семестры</option>
+                        <option value="1" {% if semester == '1' %}selected{% endif %}>1 семестр</option>
+                        <option value="2" {% if semester == '2' %}selected{% endif %}>2 семестр</option>
+                    </select>
+                </div>
+                <div style="min-width: 150px;">
+                    <select name="is_active" style="width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; background: rgba(255, 255, 255, 0.8); color: var(--text-primary);">
+                        <option value="">Все статусы</option>
+                        <option value="1" {% if is_active == '1' %}selected{% endif %}>Активные</option>
+                        <option value="0" {% if is_active == '0' %}selected{% endif %}>Неактивные</option>
+                    </select>
+                </div>
+                <button type="submit" style="padding: 0.75rem 2rem; background: var(--primary-color); color: white; border: none; border-radius: var(--radius-md); font-weight: 500; cursor: pointer; transition: all 0.3s ease;">
+                    <i class="fas fa-search" style="margin-right: 0.5rem;"></i>Фильтровать
+                </button>
+            </form>
+        </div>
+
+        <!-- Статистика -->
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px; background: rgba(59, 130, 246, 0.2); color: var(--primary-color); text-align: center; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid rgba(59, 130, 246, 0.3);">
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 2rem;">{{ disciplines_count }}</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.8;">Всего дисциплин</p>
+            </div>
+            <div style="flex: 1; min-width: 200px; background: rgba(16, 185, 129, 0.2); color: var(--success-color); text-align: center; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid rgba(16, 185, 129, 0.3);">
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 2rem;">{{ disciplines|length }}</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.8;">В списке</p>
+            </div>
+        </div>
+
+        <!-- Таблица дисциплин -->
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(20px); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18);">
+                <thead style="background: var(--bg-secondary);">
+                    <tr>
+                        <th style="padding: 1rem; text-align: left; font-weight: 600; border-bottom: 1px solid var(--border-color);">Название</th>
+                        <th style="padding: 1rem; text-align: left; font-weight: 600; border-bottom: 1px solid var(--border-color);">Краткое</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600; border-bottom: 1px solid var(--border-color);">Часы</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600; border-bottom: 1px solid var(--border-color);">Семестр</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600; border-bottom: 1px solid var(--border-color);">Статус</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600; border-bottom: 1px solid var(--border-color);">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for discipline in disciplines %}
+                    <tr style="transition: all 0.2s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                        <td style="padding: 1rem; vertical-align: top;">
+                            <strong style="color: var(--text-primary);">{{ discipline.name }}</strong>
+                            {% if discipline.description %}
+                                <br><small style="color: var(--text-muted);">{{ discipline.description|truncatewords:10 }}</small>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 1rem; vertical-align: top;">{{ discipline.short_name|default:"—" }}</td>
+                        <td style="padding: 1rem; text-align: center;">{{ discipline.hours }}</td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <span style="padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; background: {% if discipline.semester == '1' %}rgba(59, 130, 246, 0.2); color: var(--primary-color);{% else %}rgba(148, 163, 184, 0.3); color: var(--text-muted);{% endif %}">
+                                {{ discipline.semester }} сем.
+                            </span>
+                        </td>
+                        <td style="padding: 1rem; text-align: center;">
+                            {% if discipline.is_active %}
+                                <span style="padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; background: rgba(16, 185, 129, 0.2); color: var(--success-color);">Активна</span>
+                            {% else %}
+                                <span style="padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; background: rgba(148, 163, 184, 0.3); color: var(--text-muted);">Неактивна</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <div style="display: flex; gap: 0.25rem; justify-content: center;">
+                                <a href="{% url 'discipline_edit' discipline.pk %}" style="padding: 0.5rem; background: transparent; color: var(--primary-color); text-decoration: none; border: 1px solid var(--primary-color); border-radius: var(--radius-sm); font-size: 0.9rem; transition: all 0.3s ease;" title="Редактировать">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'discipline_toggle' discipline.pk %}" 
+                                   style="padding: 0.5rem; background: transparent; color: {% if discipline.is_active %}var(--warning-color); border: 1px solid var(--warning-color);{% else %}var(--success-color); border: 1px solid var(--success-color);{% endif %} text-decoration: none; border-radius: var(--radius-sm); font-size: 0.9rem; transition: all 0.3s ease;" title="{% if discipline.is_active %}Деактивировать{% else %}Активировать{% endif %}">
+                                    <i class="fas fa-toggle-{% if discipline.is_active %}on{% else %}off{% endif %}"></i>
+                                </a>
+                                <a href="{% url 'discipline_delete' discipline.pk %}" 
+                                   style="padding: 0.5rem; background: transparent; color: var(--error-color); text-decoration: none; border: 1px solid var(--error-color); border-radius: var(--radius-sm); font-size: 0.9rem; transition: all 0.3s ease;" 
+                                   onclick="return confirm('Удалить дисциплину «{{ discipline.name|escapejs }}»?')" title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                            <i class="fas fa-book" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <p style="margin: 0; font-size: 1.1rem;">Дисциплины не найдены</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-card tr:hover {
+        background: rgba(59, 130, 246, 0.05);
+        transform: scale(1.01);
+    }
+    a[style*="var(--primary-color)"]:hover {
+        background: var(--primary-color) !important;
+        color: white !important;
+        transform: translateY(-2px);
+    }
+    a[style*="var(--error-color)"]:hover {
+        background: var(--error-color) !important;
+        color: white !important;
+    }
+</style>
+{% endblock %}

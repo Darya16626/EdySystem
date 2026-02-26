@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Расписание преподавателя{% endblock %}
+
+{% block content %}
+<div class="teacher-schedule-page">
+    <div class="hero-header">
+        <h1>Расписание преподавателя</h1>
+        <h2>{{ teacher.first_name }} {{ teacher.patronymic }} {{ teacher.last_name }}</h2>
+    </div>
+
+    <div class="schedule-container">
+        <table class="schedule-table">
+            <thead>
+                <tr>
+                    <th>День</th>
+                    <th>Время</th>
+                    <th>Дисциплина</th>
+                    <th>Группа</th>
+                    <th>Аудитория</th>
+                    <th>Корпус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in schedule %}
+                <tr>
+                    <td>{{ item.day }}</td>
+                    <td>{{ item.start_time }} – {{ item.end_time }}</td>
+                    <td>{{ item.discipline.name }}</td>
+                    <td>{{ item.group.name }}</td>
+                    <td>{{ item.classroom.number }}</td>
+                    <td>{{ item.building.name }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center">
+                        Для преподавателя не назначено расписание.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+.teacher-schedule-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    padding: 2rem 0;
+}
+
+.hero-header {
+    max-width: 1400px;
+    margin: 0 auto 2rem;
+    padding: 0 2rem;
+    text-align: center;
+}
+
+.hero-header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.hero-header h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 0.25rem;
+}
+
+.schedule-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+.schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+.schedule-table th,
+.schedule-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.schedule-table th {
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+    color: white;
+    font-weight: 600;
+}
+
+.schedule-table tr:hover {
+    background-color: #f1f5f9;
+}
+
+.text-center {
+    text-align: center;
+    color: #64748b;
+}
+</style>
+{% endblock %}

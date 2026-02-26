@@ -1,0 +1,488 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="admin-dashboard">
+    <!-- Hero Section -->
+    <div class="dashboard-hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1 class="hero-title">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Панель администратора
+                </h1>
+                <p class="hero-subtitle">Полный контроль над системой автоматизации расписания. Статистика, управление и планирование в одном месте.</p>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <div class="stat-number">{{ groups_count|default:"0" }}</div>
+                    <div class="stat-label">Группы</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_teachers|default:"0" }}</div>
+                    <div class="stat-label">Преподаватели</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ classrooms_count|default:"0" }}</div>
+                    <div class="stat-label">Аудитории</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">
+                        <span class="status-badge {{ schedule_status|default:'draft' }}">{{ schedule_status_display|default:"Черновик" }}</span>
+                    </div>
+                    <div class="stat-label">Расписание</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-item">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ active_users|default:"0" }}</div>
+                <div class="stat-title">Активных пользователей</div>
+                <div class="stat-change positive">+{{ recent_actions_count|default:"0" }} за неделю</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ disciplines_count|default:"0" }}</div>
+                <div class="stat-title">Дисциплин</div>
+                <div class="stat-change neutral">Стабильно</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon">
+                <i class="fas fa-building"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ buildings_count|default:"0" }}</div>
+                <div class="stat-title">Корпусов</div>
+                <div class="stat-change positive">Активно</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon">
+                <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ avg_teacher_hours|default:"0" }}</div>
+                <div class="stat-title">Часов/неделя на преп.</div>
+                <div class="stat-change neutral">Средняя нагрузка</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Grid -->
+    <div class="main-nav-grid">
+        <!-- Пользователи -->
+        <a href="{% url 'users_list' %}" class="nav-card users-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <h3>👥 Пользователи</h3>
+            <p>Управление пользователями, роли, статусы</p>
+            <div class="nav-card-footer">
+                <span class="count-badge">{{ active_users|default:"0" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>
+
+        <!-- Группы -->
+        <a href="{% url 'groups_list' %}" class="nav-card groups-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-users-class"></i>
+            </div>
+            <h3>Группы</h3>
+            <p>Управление учебными группами и курсами</p>
+            <div class="nav-card-footer">
+                <span class="count-badge">{{ groups_count|default:"0" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>
+
+        <!-- Преподаватели -->
+        <a href="{% url 'teachers_list' %}" class="nav-card teachers-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <h3>Преподаватели</h3>
+            <p>Нагрузка, кафедры, дисциплины</p>
+            <div class="nav-card-footer">
+                <span class="count-badge">{{ total_teachers|default:"0" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>        
+
+        <!-- Дисциплины -->
+        <a href="{% url 'disciplines_list' %}" class="nav-card subjects-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <h3>Дисциплины</h3>
+            <p>Управление учебными предметами</p>
+            <div class="nav-card-footer">
+                <span class="count-badge">{{ disciplines_count|default:"0" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>
+
+        <!-- Корпуса и аудитории -->
+        <a href="{% url 'buildings_audiences' %}" class="nav-card buildings-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-building"></i>
+            </div>
+            <h3>Корпуса и аудитории</h3>
+            <p>Управление помещениями</p>
+            <div class="nav-card-footer">
+                <span class="count-badge">{{ classrooms_count|default:"0" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>        
+
+        <!-- Недавняя активность -->
+        <a href="{% url 'recent_activity' %}" class="nav-card schedule-card">
+            <div class="nav-card-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <h3>Недавняя активность</h3>
+            <p>История операций и действий пользователей</p>
+            <div class="nav-card-footer">
+                <span class="status-badge {{ schedule_status|default:'draft' }}">{{ schedule_status_display|default:"Черновик" }}</span>
+                <i class="fas fa-arrow-right"></i>
+            </div>
+        </a>
+        <!-- Кнопка Аналитика -->
+<a href="{% url 'analytics' %}" class="nav-card analytics-card">
+    <div class="nav-card-icon">
+        <i class="fas fa-chart-bar"></i>
+    </div>
+    <h3>Аналитика</h3>
+    <p>Статистика и диаграммы</p>
+    <div class="nav-card-footer">
+        <span class="count-badge">{{ analytics_stats.total_charts|default:"0" }}</span>
+        <i class="fas fa-arrow-right"></i>
+    </div>
+</a>
+        
+    </div>
+</div>
+
+<style>
+:root {
+    --primary-color: #3b82f6;
+    --success-color: #10b981;
+    --warning-color: #f59e0b;
+    --error-color: #ef4444;
+    --text-primary: #1f2937;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.admin-dashboard {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.dashboard-hero {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+    border-radius: var(--radius-lg);
+    padding: 3rem;
+    margin-bottom: 3rem;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.hero-content {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3rem;
+    align-items: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--primary-color), #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 1rem 0;
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.hero-stats {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.stat-card {
+    text-align: center;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    min-width: 120px;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-badge.published {
+    background: rgba(16, 185, 129, 0.2);
+    color: var(--success-color);
+}
+
+.status-badge.draft {
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--warning-color);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2rem;
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-md);
+    background: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.stat-info .stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-title {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.stat-change {
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+.stat-change.positive { color: var(--success-color); }
+.stat-change.negative { color: var(--error-color); }
+.stat-change.neutral { color: var(--text-muted); }
+
+.main-nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+}
+
+.nav-card {
+    display: flex;
+    flex-direction: column;
+    padding: 2.5rem 2rem;
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--primary-color);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.nav-card:hover::before {
+    transform: scaleX(1);
+}
+
+.nav-card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.nav-card-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    margin-bottom: 1.5rem;
+}
+
+.users-card .nav-card-icon { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.groups-card .nav-card-icon { background: linear-gradient(135deg, #10b981, #059669); }
+.teachers-card .nav-card-icon { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.subjects-card .nav-card-icon { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.buildings-card .nav-card-icon { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+.schedule-card .nav-card-icon { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+.nav-card h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem 0;
+    color: var(--text-primary);
+}
+
+.nav-card p {
+    color: var(--text-secondary);
+    margin: 0 0 2rem 0;
+    line-height: 1.6;
+}
+
+.nav-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+}
+
+.count-badge {
+    background: var(--primary-color);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+    .hero-content {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 2rem;
+    }
+    
+    .main-nav-grid {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard {
+        padding: 1rem 0.5rem;
+    }
+    
+    .dashboard-hero {
+        padding: 2rem 1.5rem;
+    }
+    
+    .hero-stats {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .nav-card {
+        padding: 2rem 1.5rem;
+    }
+    
+    .hero-title {
+        font-size: 2rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация появления карточек
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    });
+
+    document.querySelectorAll('.nav-card, .stat-item, .stat-card').forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(30px)';
+        el.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+        observer.observe(el);
+    });
+});
+</script>
+{% endblock %}
